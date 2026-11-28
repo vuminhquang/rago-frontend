@@ -7,7 +7,7 @@
   const icon = (id,extra="") => `<svg class="icon ${extra}" aria-hidden="true"><use href="#i-${id}"></use></svg>`;
   const esc = v => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const nf = n => new Intl.NumberFormat("en-US").format(n);
-  const routes = {overview:"Overview",devices:"Devices",online:"Remote Devices",folders:"Folders","add-device":"Add your Device",search:"Local Search",connections:"MCP Connections",activity:"Activity",settings:"Settings",help:"Help"};
+  const routes = {overview:"Overview",devices:"Devices",online:"Remote Devices","approve-device":"Approve Device",folders:"Folders","add-device":"Add your Device",search:"Local Search",connections:"MCP Connections",activity:"Activity",settings:"Settings",help:"Help"};
   const navMain = [["overview","home"],["connections","link"],["settings","settings"]];
   const navDevices = [["devices","monitor"],["folders","folder"],["add-device","plus"]];
   const href = name => "#/" + name;
@@ -32,10 +32,11 @@
     ["monitor","Device connected: Workstation-01","Today, 09:14"]
   ];
   let overlay=null, popup=null, rowMenu=-1, drawer=false, pendingPath="";
-  let devicesExpanded=true,setupStep=1;
+  let devicesExpanded=true,setupStep=1,setupMode="local";
   let localSession=null, heartbeatTimer=0, searchResults=null, searchQuery="",activeOperation=false, pendingGrant=null;
   let remoteDevices=null, remoteSignedOut=false, remoteBusy=false, remoteError="", remoteCredential=null;
   let accountSignedIn=false,accountCheck=0;
+  let approvalDetails=null,approvalBusy=false,approvalError="",approvalDone="",approvalNeedsLogin=false,approvalEpoch=0;
   const onlineEndpoint="/api/online/device";
   const localEndpoint="http://127.0.0.1:47743";
   let toastTimer=0;
@@ -72,7 +73,7 @@
     </aside>`;
   }
   function topbar(page) {
-    const crumb=["online","add-device"].includes(page)?`<h1 class="top-title">${routes[page]}</h1>`:`<div class="top-title">${routes[page]??"Page not found"}</div>`;
+    const crumb=["online","add-device","approve-device"].includes(page)?`<h1 class="top-title">${routes[page]}</h1>`:`<div class="top-title">${routes[page]??"Page not found"}</div>`;
     const avatar=icon("user");
     return `<header class="topbar">
       <div class="topbar-left"><button class="mobile-trigger" data-do="drawer" aria-label="Toggle navigation">${icon("menu")}</button>${crumb}</div>
@@ -370,7 +371,7 @@
       </div>
       <section class="panel placeholder-card">
         <h2>${icon("shield-check","small")} Local MCP access</h2>
-        <p>The Rust RAGO executable itself serves MCP over stdio. No relay or Siglet login is required.</p>
+        <p>Local HTTP MCP is available at http://127.0.0.1:47743/mcp with the local MCP bearer printed by RAGO. For clients that launch their own MCP process, use the stdio configuration below. No relay or Siglet login is required.</p>
         <p><strong>Status:</strong> <span class="status-pill ${enabled?"good":"offline"}">${enabled?"Enabled":"Disabled"}</span></p>
         <p><strong>Device:</strong> ${esc(localSession.device?.name||"Unknown device")} • LLM chooses among these scoped MCP tools:</p>
         <ul style="margin:0 0 12px 22px;line-height:1.8;">
@@ -391,6 +392,22 @@
       </section>
     </main>`;
   }
+  function settingsPage(){
+    const sem=localSession?.semantic;
+    const active=!!sem?.active;
+    const phase=sem?.status||"unknown";
+    const labels={not_installed:"Not installed",disabled:"Disabled",preparing:"Preparing",downloading:"Downloading",verifying:"Verifying",verified:"Verifying",indexing:"Indexing authorized folders",ready:"Ready",needs_index:"Needs semantic index",failed:"Action required",cancelled:"Cancelled"};
+    const total=Number(sem?.bytes)||218727651;
+    const downloaded=Math.max(0,Math.min(total,Number(sem?.progress?.bytes)||0));
+    const percent=total?Math.floor(downloaded*100/total):0;
+    return '<main class="page-content" id="main-content"><section class="panel setup-panel"><div class="section-title-row"><h2>Semantic Search</h2><span class="status-pill">'+esc(labels[phase]||"Connect Local Agent")+'</span></div><p>EmbeddingGemma · Local inference</p><p>Find relevant passages by meaning, even when the words in your query differ from the source document.</p><div class="semantic-facts"><p>Model download <strong>'+esc((total/1000000).toFixed(1))+' MB</strong></p><p>Document processing <strong>On your device</strong></p></div><p>Internet is required for the initial model download. Your documents and queries stay on your device. Lexical search remains available.</p>'+
+      (active?'<div role="status"><p>'+esc(labels[sem.progress?.phase]||"Preparing")+'</p>'+(sem.progress?.phase==="downloading"?'<progress max="'+total+'" value="'+downloaded+'" aria-label="Model download progress"></progress><p>'+esc((downloaded/1000000).toFixed(1))+' / '+esc((total/1000000).toFixed(1))+' MB ('+percent+'%)</p>':'')+(sem.progress?.phase==="indexing"?'<p>Folder '+esc(sem.progress.folder)+' / '+esc(sem.progress.folders)+'</p>':'')+'</div>':'')+
+      (sem?'<p>Semantic indexes ready: '+esc(sem.ready_folders)+' / '+esc(sem.indexed_folders)+' indexed folders</p>':'')+
+      (phase==="failed"?'<p role="alert">'+esc(sem.progress?.detail||"Semantic preparation failed. Lexical search is still available.")+'</p>':'')+
+      '<p>Model terms: <a href="https://ai.google.dev/gemma/terms" target="_blank" rel="noopener noreferrer">Gemma Terms of Use</a> · <a href="https://ai.google.dev/gemma/prohibited_use_policy" target="_blank" rel="noopener noreferrer">Prohibited Use Policy</a>.</p>'+
+      (!localSession||preview?'<button class="button primary" data-do="connect-local">Connect Local Agent</button>':!sem?'<p>Update your Local Agent to enable this feature.</p>':active?'<button class="button" data-do="semantic-disable">Cancel</button>':phase==="ready"?'<button class="button" data-do="semantic-disable">Disable</button>':'<button class="button primary" data-do="semantic-enable">'+(sem.enabled?"Rebuild Semantic Index":phase==="disabled"?"Enable":"Download &amp; Enable")+'</button> <a class="button" href="#/overview">Not now</a>')+
+      '</section></main>';
+  }
   const other = {
     connections:["link","MCP Connections","Manage ChatGPT and Claude authorizations.","No live connections","Host grants must be approved independently. This preview has none."],
     search:["search","Local Search","Search only approved local folders.","Connect Local Agent","Local search requires a paired on-device Rust Agent."],
@@ -399,10 +416,16 @@
     help:["help","Help","RAGO setup and security.","Local-first knowledge","RAGO indexes on the device. Authorized AI hosts can receive bounded search evidence."],
     "not-found":["info","Page not found","The requested page does not exist.","This page is unavailable","Use Folders to manage sources and view indexing progress, or return to Overview."]
   };
-  const localLaunchCommand=()=>"npx --yes @human-agent/rago@0.4.0 --require-bundle";
+  const npmCommand="npx --yes @human-agent/rago";
+  const localLaunchCommand=()=>npmCommand;
+  const remoteLaunchCommand=()=>npmCommand+" --remote";
+  const setupCommand=()=>setupMode==="remote"?remoteLaunchCommand():localLaunchCommand();
+  function commandBox(command,action,id="") {
+    return `<div class="setup-terminal"><code${id?` id="${id}"`:""}>${esc(command)}</code><button type="button" class="button small" data-do="${action}">${icon("file","small")} Copy command</button></div>`;
+  }
   function addDevice() {
-    const command=localLaunchCommand();
-    const steps=["Choose connection","Run the Agent","Pair device"];
+    const remote=setupMode==="remote";
+    const steps=["Choose connection","Run the Agent",remote?"Approve device":"Connect MCP"];
     return `<main class="page-content setup-content" id="main-content">
       <div class="setup-intro"><p>Connect a RAGO Agent in a few simple steps. Your documents stay on your device.</p></div>
       <ol class="setup-steps" aria-label="Device setup progress">${steps.map((step,i)=>`<li class="${setupStep===i+1?"current":setupStep>i+1?"complete":""}" ${setupStep===i+1?'aria-current="step"':""}><span>${i+1}</span>${step}</li>`).join("")}</ol>
@@ -410,64 +433,122 @@
         <h2>How would you like to connect?</h2>
         <div class="setup-choices">
           <div class="setup-choice selected"><span class="setup-choice-icon">${icon("monitor")}</span><div><strong>Local</strong><span class="setup-badge ready">No account needed</span><p>Search and index on this device. Local MCP works without Siglet or relay.<br><b class="setup-url">${localEndpoint}</b></p></div></div>
-          <div class="setup-choice"><span class="setup-choice-icon">${icon("link")}</span><div><strong>Remote</strong><a class="setup-badge pending" href="#/online">Register with Siglet</a><p>Use your local RAGO Agent from anywhere through<br><b class="setup-url">https://rago.siglet.app/mcp</b></p></div></div>
+          <div class="setup-choice"><span class="setup-choice-icon">${icon("link")}</span><div><strong>Remote</strong><span class="setup-badge pending">Owner approval</span><p>Use your local RAGO Agent from anywhere through<br><b class="setup-url">https://rago.siglet.app/mcp</b></p></div></div>
         </div>
         <p class="setup-note">Local mode never requires an account. Your files and indexes stay on this device.</p>
-        <div class="setup-actions"><button type="button" class="button primary" data-do="setup-next">Continue with Local ${icon("arrow-right","small")}</button><a href="#/devices" class="button secondary">Back to Devices</a></div>
+        <div class="setup-actions"><button type="button" class="button primary" data-do="setup-next">Continue with Local ${icon("arrow-right","small")}</button><button type="button" class="button secondary" data-do="setup-remote">Continue with Remote</button><a href="#/devices" class="button secondary">Back to Devices</a></div>
       </section>`:setupStep===2?`<section class="panel setup-panel">
-        <h2>Run the local RAGO Agent</h2>
+        <h2>${remote?"Run the Remote Agent":"Run the local RAGO Agent"}</h2>
         <p>One npm command for every supported platform. RAGO automatically selects the native binary for your operating system and CPU.</p>
         <div class="setup-platforms" aria-label="Supported platforms"><span>Windows x64</span><span>macOS x64 / ARM64</span><span>Linux x64 / ARM64</span></div>
-        <ol class="setup-instructions"><li>Install Node.js 20 or later (includes npm and npx).</li><li>Open a terminal on the device and run the command below. No local package path or manual download is needed.</li><li>Keep RAGO running and use the one-time pairing code printed in the terminal.</li></ol>
-        <div class="setup-terminal"><code id="setup-command">${esc(command)}</code><button type="button" class="button small" data-do="setup-copy">${icon("file","small")} Copy command</button></div>
-        <p class="setup-note">Internet is needed for the first npm download. After installation, Local RAG works offline without an account or relay.</p>
-        <div class="setup-actions"><button type="button" class="button primary" data-do="setup-next">I started the Agent ${icon("arrow-right","small")}</button><button type="button" class="button secondary" data-do="setup-back">Back</button></div>
+        <ol class="setup-instructions"><li>Install Node.js 20 or later (includes npm and npx).</li><li>Open a terminal on the device and run the command below. No local package path or manual download is needed.</li><li>${remote?"RAGO opens your browser for account-owner approval on the first run. No device ID or credential to copy.":"Type setup in the terminal to authorize and index folders and enable Local MCP. No browser pairing is required."}</li></ol>
+        ${commandBox(setupCommand(),"setup-copy","setup-command")}
+        <p class="setup-note">${remote?"Remote uses your existing local Folder Grants and indexes. Run Local setup first if no folders are authorized.":"Internet is needed for the first npm download. After installation, Local RAG works offline without an account or relay."}</p>
+        <div class="setup-actions"><button type="button" class="button primary" data-do="setup-next">${remote?"I started the Agent":"Continue"} ${icon("arrow-right","small")}</button><button type="button" class="button secondary" data-do="setup-back">Back</button></div>
+      </section>`:remote?`<section class="panel setup-panel">
+        <h2>Approve your device</h2><p>Approve the device shown on the page opened by the Agent. If needed, sign in with Siglet first. RAGO receives its credential directly and reconnects automatically next time.</p>
+        <p class="setup-note">Keep the Agent running for remote searches. Device approval does not grant any folder or MCP host access.</p>
+        <div class="setup-actions"><a class="button primary" href="#/online">Manage Remote Devices</a><button class="button secondary" data-do="setup-back">Back</button></div>
       </section>`:`<section class="panel setup-panel">
-        <h2>Pair your local device</h2>
-        <p>The Agent prints a one-time 64-character code in its terminal. Paste that code below to connect this browser.</p>
-        ${preview?`<div class="setup-note">Design Preview is active. Switch to live mode to pair with an actual local Agent.</div><div class="setup-actions"><a class="button primary" href="./index.html?preview=0#/add-device">Open live mode</a><button type="button" class="button secondary" data-do="setup-back">Back</button></div>`:
-        `<form id="local-connect-form" class="local-connect-form">
-          <label for="local-token">One-time pairing code</label><input id="local-token" type="password" autocomplete="off" spellcheck="false" maxlength="256" required placeholder="64-character code from your RAGO terminal">
-          <p id="local-connect-error" class="local-connect-error" role="alert" hidden></p>
-          <div class="setup-actions"><button class="button primary" type="submit">Connect Local Agent</button><button class="button secondary" type="button" data-do="setup-back">Back</button></div>
-        </form>`}
-        <p class="setup-note">The code expires after 10 minutes. Pairing does not grant filesystem access; approve folders separately.</p>
+        <h2>Connect Local MCP</h2><p>Keep RAGO running and connect your MCP client to http://127.0.0.1:47743/mcp using the local MCP bearer from the terminal. For clients requiring stdio, use this launch command instead. Only authorized folders can be searched.</p>
+        ${commandBox(npmCommand+" --mcp-stdio","copy-local-mcp","local-mcp-command")}
+        <p class="setup-note">No account, remote relay or browser pairing is needed for Local MCP.</p>
+        <h2>Optional: Connect Web Portal</h2><p>While RAGO is running in a terminal, optionally connect this browser using its one-time pairing code.</p>
+        <div class="setup-actions"><a class="button primary" href="#/devices">Done</a><button class="button secondary" data-do="connect-local">Connect Web Portal</button><button class="button secondary" data-do="setup-back">Back</button></div>
       </section>`}
     </main>`;
+  }
+
+  function approvalParams() {
+    const params=new URLSearchParams(location.hash.split("?")[1]||"");
+    const id=params.get("device_id"),code=params.get("user_code");
+    return /^[A-Za-z0-9_-]{22}$/.test(id||"")&&/^[A-Za-z0-9_-]{22}$/.test(code||"")?{client_id:id,user_code:code}:null;
+  }
+  function approvalPage() {
+    const params=approvalParams();
+    return `<main class="page-content setup-content" id="main-content">
+      <section class="panel setup-panel">
+        <h2>Approve this device</h2>
+        <p>Only approve a device if you just started RAGO Remote on it.</p>
+        ${preview||location.origin!=="https://rago.siglet.app"||!params?'<p role="alert">Open the verification link printed by your RAGO Agent.</p>':approvalDone?`<p role="status">${esc(approvalDone)}</p><a class="button primary" href="#/online">Remote Devices</a>`:approvalNeedsLogin?`<p>Sign in to review the device before approving it.</p><button class="button primary" data-do="approval-signin">Continue with Siglet</button>`:approvalDetails?`<div class="remote-device"><h2>${esc(approvalDetails.device_name)}</h2><p>${esc(approvalDetails.platform)}</p><p>Verification code: <code>${esc(params.user_code)}</code></p><p>Confirm that this code matches your Agent terminal.</p></div><p role="alert">${esc(approvalError)}</p><div class="setup-actions"><button class="button primary" data-do="approval-approve"${approvalBusy?" disabled":""}>Approve device</button><button class="button secondary" data-do="approval-deny"${approvalBusy?" disabled":""}>Deny</button></div>`:`<p role="status">${esc(approvalError||(approvalBusy?"Checking device authorization…":"Review unavailable."))}</p><button class="button secondary" data-do="approval-refresh"${approvalBusy?" disabled":""}>Try again</button>`}
+      </section>
+    </main>`;
+  }
+  async function approvalWork(decision) {
+    const params=approvalParams();
+    if(route()!=="approve-device"||preview||location.origin!=="https://rago.siglet.app"||!params||approvalBusy)return;
+    if(decision!==undefined&&!approvalDetails)return;
+    const generation=++approvalEpoch;
+    approvalBusy=true;approvalError="";approvalNeedsLogin=false;render();
+    try{
+      const response=await fetch("/api/online/enrollment/"+(decision===undefined?"review":"decision"),{
+        method:"POST",credentials:"same-origin",cache:"no-store",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(decision===undefined?params:{...params,approve:decision})
+      });
+      if(generation!==approvalEpoch||route()!=="approve-device")return;
+      if(response.status===401){approvalDetails=null;approvalNeedsLogin=true;showAccountState(false);return;}
+      if(!response.ok){approvalDetails=null;approvalError="This authorization is expired, already decided, or unavailable to your account.";return;}
+      showAccountState(true);
+      if(decision===undefined){
+        const details=await response.json();
+        if(generation!==approvalEpoch||route()!=="approve-device")return;
+        if(typeof details.device_name!=="string"||typeof details.platform!=="string")throw new Error("Invalid response");
+        approvalDetails=details;
+      }else{
+        approvalDetails=null;
+        approvalDone=decision?"Device approved. Return to the RAGO terminal; the device will appear after the Agent receives its credential.":"Device authorization denied.";
+      }
+    }catch{if(generation===approvalEpoch)approvalError="Unable to reach RAGO Online. Try again.";}
+    finally{if(generation===approvalEpoch){approvalBusy=false;if(route()==="approve-device")render();}}
+  }
+  function resetApproval() {
+    ++approvalEpoch;approvalBusy=false;approvalDetails=null;approvalError="";approvalDone="";approvalNeedsLogin=false;
+  }
+  function resumeApprovalAfterLogin() {
+    if(route()!=="online"||preview||location.origin!=="https://rago.siglet.app")return false;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem("rago-pending-approval")||"null");
+      sessionStorage.removeItem("rago-pending-approval");
+      if(saved&&saved.expires>Date.now()&&/^#\/approve-device\?device_id=[A-Za-z0-9_-]{22}&user_code=[A-Za-z0-9_-]{22}$/.test(saved.hash)){
+        location.hash=saved.hash;return true;
+      }
+    }catch{}
+    return false;
   }
   function onlinePage() {
     const disabled=remoteBusy?" disabled":"";
     const credential=remoteCredential;
     const credentialPanel=credential?`<section class="remote-credential" aria-label="New credential">
-          <h2>${credential.kind==="device"?"Start the Agent":"Configure your MCP host"}</h2>
-          ${credential.kind==="device"?`<p>Run this command on the device, then paste the credential into the running Agent and press Enter. Use a private terminal as the credential may be visible while pasting.</p><pre><code>npx --yes @human-agent/rago@0.4.0 --remote ${esc(credential.id)}</code></pre>`:`<p>Set this credential as the Bearer token for <code>https://rago.siglet.app/mcp</code> in your MCP host.</p>`}
+          <h2>Configure your MCP host</h2>
+          <p>Set this credential as the Bearer token for <code>https://rago.siglet.app/mcp</code> in your MCP host.</p>
           <p>Copy this credential now. RAGO only shows it here once.</p>
           <div class="setup-actions"><button class="button primary" data-do="remote-copy">Copy credential</button><button class="button secondary" data-do="remote-dismiss">I’ve saved it</button></div>
         </section>`:"";
     return `<main class="page-content setup-content remote-content" id="main-content">
       <div class="setup-intro remote-intro"><p>Use your RAGO Agent from anywhere through <strong>https://rago.siglet.app/mcp</strong>.</p></div>
       <p role="alert" class="remote-error">${esc(remoteError)}</p>
-      ${location.origin!=="https://rago.siglet.app"||preview?'<section class="panel setup-panel"><a href="https://rago.siglet.app/#/online">Open RAGO Remote Devices</a></section>':remoteSignedOut?`<section class="panel setup-panel"><h2>Connect with Siglet</h2><p>Sign in to register a device and manage access for your MCP host.</p><a class="button primary" href="/login/siglet">Continue with Siglet</a></section>`:remoteDevices===null?`<section class="panel setup-panel"><p role="status">${remoteBusy?"Checking your Siglet session…":"Unable to verify your session."}</p><button class="button secondary" data-do="remote-refresh"${disabled}>Try again</button>${credentialPanel}</section>`:`
+      ${location.origin!=="https://rago.siglet.app"||preview?'<section class="panel setup-panel"><a href="https://rago.siglet.app/#/online">Open RAGO Remote Devices</a></section>':remoteSignedOut?`<section class="panel setup-panel"><h2>Connect with Siglet</h2><p>Sign in to manage approved devices and access for your MCP host.</p><a class="button primary" href="/login/siglet">Continue with Siglet</a></section>`:remoteDevices===null?`<section class="panel setup-panel"><p role="status">${remoteBusy?"Checking your Siglet session…":"Unable to verify your session."}</p><button class="button secondary" data-do="remote-refresh"${disabled}>Try again</button>${credentialPanel}</section>`:`
       <section class="panel setup-panel remote-panel" aria-labelledby="remote-list-heading">
         <div class="remote-toolbar">
           <div class="remote-heading"><h2 id="remote-list-heading">Your devices</h2><span class="status-pill pending">${remoteDevices.length} ${remoteDevices.length===1?"device":"devices"}</span></div>
           <div class="remote-toolbar-actions">
             <button type="button" class="button secondary" data-do="remote-refresh"${disabled}>${icon("refresh","small")} Refresh status</button>
-            <button type="button" class="button primary" data-do="remote-enroll"${disabled}>${icon("plus","small")} Register device</button>
+            <a class="button primary" href="#/add-device?mode=remote">${icon("plus","small")} Add device</a>
           </div>
         </div>
         <div class="remote-list">
           ${remoteBusy?'<p role="status">Working…</p>':""}
           ${credentialPanel}
-          ${!remoteBusy&&remoteDevices.length===0?`<div class="empty-state remote-empty"><span class="remote-empty-icon">${icon("monitor")}</span><strong>No remote devices registered</strong><p>Register a device to access your local knowledge remotely.</p></div>`:""}
+          ${!remoteBusy&&remoteDevices.length===0?`<div class="empty-state remote-empty"><span class="remote-empty-icon">${icon("monitor")}</span><strong>No remote devices registered</strong><p>Run the Remote Agent on your device, then approve it in your browser.</p></div>`:""}
         ${remoteDevices?.map(device=>`<article class="remote-device">
-          <h2>Device <code>${esc(device.device_id)}</code></h2>
+          <h2>${device.device_name?esc(device.device_name):`Device <code>${esc(device.device_id)}</code>`}</h2>
+          ${device.platform?`<p>${esc(device.platform)}</p>`:""}
           <p><strong>${device.connected?"Connected":"Offline"}</strong></p>
           ${device.host_grant?`<p>Host <strong>${esc(device.host_grant.host)}</strong> has access to <code>${esc(device.host_grant.path)}</code> on <strong>${esc(device.host_grant.device_name)}</strong>.</p>
             <button class="button secondary" data-do="remote-revoke-host" data-id="${esc(device.device_id)}"${disabled}>Revoke host access</button>`:'<p>No host access granted.</p>'}
           <form class="remote-grant" data-remote-grant data-id="${esc(device.device_id)}">
             <label>Host name<input name="host" maxlength="128" required placeholder="My MCP client"></label>
-            <label>Agent device name<input name="device_name" maxlength="255" required placeholder="WORKSTATION"></label>
+            <label>Agent device name<input name="device_name" maxlength="255" required placeholder="WORKSTATION" value="${esc(device.device_name||"")}"></label>
             <label>Absolute folder path<input name="path" maxlength="4096" required placeholder="C:\\Documents"></label>
             <p>Use the exact name and folder path the host will request. Approve the folder in the local Agent first.</p>
             <button class="button primary"${disabled}>${device.host_grant?"Replace host grant":"Grant host access"}</button>
@@ -476,14 +557,7 @@
         </article>`).join("")??""}
         </div>
       </section>
-      <section class="panel setup-panel remote-track-panel" aria-labelledby="remote-track-heading">
-        <h2 id="remote-track-heading">Add existing device</h2>
-        <p>Enter the ID of a device already registered to your account.</p>
-        <form class="remote-track-form" data-remote-track>
-          <label>Existing device ID<input name="id" maxlength="22" minlength="22" autocomplete="off" spellcheck="false" placeholder="Enter the 22-character ID" pattern="[A-Za-z0-9_\\-]{22}" required></label>
-          <button class="button secondary"${disabled}>Add device</button>
-        </form>
-      </section>`}
+      `}
     </main>`;
   }
 
@@ -711,7 +785,7 @@
     app.innerHTML=`<div class="app-shell${drawer?" drawer-open":""}">
       <div class="mobile-shade" data-do="close-drawer"></div>${sidebar(page)}
       <div class="main-shell">${topbar(page)}
-        ${page==="overview"?overview():page==="folders"?folders():page==="devices"?devices():page==="add-device"?addDevice():page==="online"?onlinePage():page==="search"?searchPage():page==="connections"&&localSession&&!preview?mcpPage():placeholder(page)}
+        ${page==="overview"?overview():page==="folders"?folders():page==="devices"?devices():page==="add-device"?addDevice():page==="online"?onlinePage():page==="approve-device"?approvalPage():page==="search"?searchPage():page==="settings"?settingsPage():page==="connections"&&localSession&&!preview?mcpPage():placeholder(page)}
       </div>${modalHTML()}
     </div>`;
     if(page==="folders") {
@@ -748,7 +822,7 @@
       const data=await response.json();
       if(data.schema!==2||data.mode!=="local")throw new Error("Invalid Local Agent session.");
       if(localSession===session&&(JSON.stringify(data.folders)!==JSON.stringify(session.folders)||
-         JSON.stringify(data.capabilities)!==JSON.stringify(session.capabilities))){
+         JSON.stringify(data.capabilities)!==JSON.stringify(session.capabilities)||JSON.stringify(data.semantic)!==JSON.stringify(session.semantic))){
         localSession={...data,access_token:session.access_token};render();
       }
     } catch {
@@ -800,13 +874,13 @@
       field.value="";
       overlay=null;
       stopHeartbeat();
-      heartbeatTimer=setInterval(checkLocalSession,15000);
+      heartbeatTimer=setInterval(checkLocalSession,3000);
       if(route()==="add-device")location.hash="#/devices";
       render();
       toast("Local Agent authenticated. You can choose folders and enable local MCP.");
     } catch(err) {
       const message=err?.name==="AbortError"?"Local Agent did not respond. Check the terminal.":
-        (err instanceof TypeError?"Cannot reach Local Agent. Start npm run local:dev first.":err.message);
+        (err instanceof TypeError?"Cannot reach Local Agent. Start RAGO with npx --yes @human-agent/rago first.":err.message);
       if(error){error.textContent=message;error.hidden=false;}
     } finally {
       clearTimeout(timeout);
@@ -891,12 +965,10 @@
 
   document.addEventListener("submit",e=>{
     const form=e.target;
-    if(form.matches?.("[data-remote-grant], [data-remote-track]")){
+    if(form.matches?.("[data-remote-grant]")){
       e.preventDefault();
       const fields=Object.fromEntries(new FormData(form));
-      if(form.hasAttribute("data-remote-track")){
-        remoteWork(()=>onlineRequest("/"+encodeURIComponent(fields.id)+"/track","POST"));
-      }else if(!isAbsolute(fields.path)){
+      if(!isAbsolute(fields.path)){
         remoteError="Enter an absolute Windows, UNC or POSIX folder path.";
         form.closest("main").querySelector(".remote-error").textContent=remoteError;
       }else{
@@ -935,15 +1007,20 @@
     if(doIt==="backdrop" && e.target!==el)return;
     if(doIt==="backdrop"||doIt==="close-modal"){overlay=null;render();return;}
     if(doIt==="toggle-devices-group"){devicesExpanded=!devicesExpanded;render();return;}
+    if(doIt==="semantic-enable"){
+      if(!localSession?.semantic||preview)return;
+      if(window.confirm("Download and enable local EmbeddingGemma? By continuing you accept the linked Gemma Terms of Use and Prohibited Use Policy.")){
+        localWork(()=>nativeRequest("/v1/semantic/enable",{accept_gemma_terms:true},10000),()=>"Semantic preparation started.");
+      }
+      return;
+    }
+    if(doIt==="semantic-disable"){
+      if(!localSession?.semantic||preview)return;
+      localWork(()=>nativeRequest("/v1/semantic/disable",{},10000),()=>"Semantic search disabled. Lexical search remains available.");
+      return;
+    }
     if(doIt==="remote-refresh"){remoteWork();return;}
     if(doIt==="remote-logout"){popup=null;remoteLogout();return;}
-    if(doIt==="remote-enroll"){
-      if(remoteCredential&&!window.confirm("Discard the credential currently shown?"))return;
-      remoteWork(async()=>{
-        const result=await onlineRequest("","POST");
-        remoteCredential={id:result.device_id,kind:"device",token:result.device_token};
-      });return;
-    }
     if(doIt==="remote-copy"){
       if(!navigator.clipboard){toast("Clipboard unavailable. Allow clipboard access and try again.");return;}
       if(remoteCredential)navigator.clipboard.writeText(remoteCredential.token)
@@ -961,13 +1038,22 @@
         if(remoteCredential?.id===id&&(!host||remoteCredential.kind==="host"))remoteCredential=null;
       });return;
     }
-    if(doIt==="setup-next"){setupStep=Math.min(setupStep+1,3);render();return;}
-    if(doIt==="setup-back"){setupStep=Math.max(setupStep-1,1);render();return;}
-    if(doIt==="setup-copy"){
-      const command=localLaunchCommand();
+    if(doIt==="approval-refresh"){approvalWork();return;}
+    if(doIt==="approval-approve"||doIt==="approval-deny"){approvalWork(doIt==="approval-approve");return;}
+    if(doIt==="approval-signin"){
+      const params=approvalParams();if(!params)return;
+      try{sessionStorage.setItem("rago-pending-approval",JSON.stringify({hash:location.hash,expires:Date.now()+300000}));}
+      catch{toast("Session storage unavailable. Sign in and reopen the Agent link.");return;}
+      location.assign("/login/siglet");return;
+    }
+    if(doIt==="setup-remote"){setupMode="remote";setupStep=2;render();return;}
+    if(doIt==="setup-next"){if(setupStep===1)setupMode="local";setupStep=Math.min(setupStep+1,3);render();return;}
+    if(doIt==="setup-back"){setupStep=Math.max(setupStep-1,1);if(setupStep===1)setupMode="local";render();return;}
+    if(["setup-copy","copy-local-mcp"].includes(doIt)){
+      const command=doIt==="copy-local-mcp"?npmCommand+" --mcp-stdio":setupCommand();
       if(!command)return;
       if(navigator.clipboard?.writeText){navigator.clipboard.writeText(command).then(()=>toast("Command copied.")).catch(()=>toast("Clipboard unavailable. Select and copy the command."));}
-      else{const code=document.getElementById("setup-command");const selection=getSelection();const range=document.createRange();if(code&&selection){range.selectNodeContents(code);selection.removeAllRanges();selection.addRange(range);}toast("Select and copy the command.");}
+      else{const code=document.getElementById(doIt==="copy-local-mcp"?"local-mcp-command":"setup-command");const selection=getSelection();const range=document.createRange();if(code&&selection){range.selectNodeContents(code);selection.removeAllRanges();selection.addRange(range);}toast("Select and copy the command.");}
       return;
     }
     if(doIt==="connect-local"){overlay="connect-local";render();return;}
@@ -1007,8 +1093,14 @@
     if(doIt==="docs"){location.hash="#/help";return;}
     if(["folders","activity","connections"].includes(doIt)){location.hash=href(doIt);return;}
   });
-  window.addEventListener("hashchange",()=>{overlay=null;popup=null;rowMenu=-1;drawer=false;if(navDevices.some(([name])=>name===route()))devicesExpanded=true;if(route()==="add-device")setupStep=1;if(route()==="online")remoteWork();else{remoteCredential=null;refreshAccount();}render();window.scrollTo(0,0);});
+  function openRoute(){
+    if(route()==="add-device"){setupMode=new URLSearchParams(location.hash.split("?")[1]||"").get("mode")==="remote"?"remote":"local";setupStep=setupMode==="remote"?2:1;}
+    if(route()==="online")remoteWork();
+    else if(route()==="approve-device"){remoteCredential=null;approvalWork();}
+    else{remoteCredential=null;refreshAccount();}
+  }
+  window.addEventListener("hashchange",()=>{overlay=null;popup=null;rowMenu=-1;drawer=false;resetApproval();if(navDevices.some(([name])=>name===route()))devicesExpanded=true;openRoute();render();window.scrollTo(0,0);});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(overlay||popup||drawer||rowMenu>=0)){overlay=null;popup=null;drawer=false;rowMenu=-1;render();}});
   render();
-  if(route()==="online")remoteWork();else refreshAccount();
+  if(!resumeApprovalAfterLogin()){openRoute();render();}
 })();
