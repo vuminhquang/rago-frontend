@@ -752,15 +752,19 @@
       <p>Verified evidence may cite a PDF page, Word heading, line or original source location.
       This preview does not fabricate real citation spans.</p>
       <div class="modal-actions"><button class="button primary" data-do="close-modal">Close</button></div>`;
-    else if(overlay==="connect-local") part=`<h2>Connect to Local Agent</h2>
-      <p>Run the native Rust RAGO local package (or <strong>npm run local:dev</strong> in the source folder). Paste the one-time pairing code printed in its terminal.</p>
-      <p>The code expires after 10 minutes. Only <strong>127.0.0.1:47743</strong> is contacted. Local Folder Grants, indexing/search and optional MCP are available; remote relay stays off.</p>
+    else if(overlay==="connect-local") part=`<h2>Connect to your computer</h2>
+      <p>Connect RAGO to this computer so you can search your files securely.</p>
+      <p class="local-connect-step"><strong>1. Open a terminal and run this command</strong></p>
+      ${commandBox(npmCommand+"@latest","copy-local-launch","local-launch-command")}
+      <details class="local-connect-help"><summary>Need help getting started?</summary><p>Install <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">Node.js 20 or later</a> first. Open PowerShell on Windows or Terminal on macOS or Linux. Paste the command, press Enter, and keep the window open.</p></details>
       <form id="local-connect-form" class="local-connect-form">
-        <label for="local-token">One-time pairing code</label>
-        <input id="local-token" type="password" autocomplete="off" spellcheck="false" maxlength="256" required placeholder="Paste the code from your RAGO terminal">
+        <label for="local-token">2. Enter your connection code</label>
+        <p class="local-connect-hint" id="local-code-hint">Copy the pairing code shown in your terminal. It expires after 10 minutes.</p>
+        <input id="local-token" type="password" autocomplete="off" spellcheck="false" maxlength="256" required aria-describedby="local-code-hint" placeholder="Enter connection code">
         <p id="local-connect-error" class="local-connect-error" role="alert" hidden></p>
+        <p class="local-connect-privacy">Your files stay on your computer. You choose which folders RAGO can access.</p>
         <div class="modal-actions"><button class="button secondary" type="button" data-do="close-modal">Cancel</button>
-          <button class="button primary" type="submit">Connect Local Agent</button></div>
+          <button class="button primary" type="submit">Connect computer</button></div>
       </form>`;
     else if(overlay==="revoke-grant"&&pendingGrant) part=`<h2>Revoke folder access?</h2>
       <p>RAGO will immediately remove its permission and delete the indexed local corpus for this grant.</p>
@@ -1049,11 +1053,11 @@
     if(doIt==="setup-remote"){setupMode="remote";setupStep=2;render();return;}
     if(doIt==="setup-next"){if(setupStep===1)setupMode="local";setupStep=Math.min(setupStep+1,3);render();return;}
     if(doIt==="setup-back"){setupStep=Math.max(setupStep-1,1);if(setupStep===1)setupMode="local";render();return;}
-    if(["setup-copy","copy-local-mcp"].includes(doIt)){
-      const command=doIt==="copy-local-mcp"?npmCommand+" --mcp-stdio":setupCommand();
+    if(["setup-copy","copy-local-mcp","copy-local-launch"].includes(doIt)){
+      const command=doIt==="copy-local-launch"?npmCommand+"@latest":doIt==="copy-local-mcp"?npmCommand+" --mcp-stdio":setupCommand();
       if(!command)return;
       if(navigator.clipboard?.writeText){navigator.clipboard.writeText(command).then(()=>toast("Command copied.")).catch(()=>toast("Clipboard unavailable. Select and copy the command."));}
-      else{const code=document.getElementById(doIt==="copy-local-mcp"?"local-mcp-command":"setup-command");const selection=getSelection();const range=document.createRange();if(code&&selection){range.selectNodeContents(code);selection.removeAllRanges();selection.addRange(range);}toast("Select and copy the command.");}
+      else{const code=document.getElementById(doIt==="copy-local-launch"?"local-launch-command":doIt==="copy-local-mcp"?"local-mcp-command":"setup-command");const selection=getSelection();const range=document.createRange();if(code&&selection){range.selectNodeContents(code);selection.removeAllRanges();selection.addRange(range);}toast("Select and copy the command.");}
       return;
     }
     if(doIt==="connect-local"){overlay="connect-local";render();return;}
