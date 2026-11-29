@@ -433,7 +433,7 @@
         <h2>How would you like to connect?</h2>
         <div class="setup-choices">
           <div class="setup-choice selected"><span class="setup-choice-icon">${icon("monitor")}</span><div><strong>Local</strong><span class="setup-badge ready">No account needed</span><p>Search and index on this device. Local MCP works without Siglet or relay.<br><b class="setup-url">${localEndpoint}</b></p></div></div>
-          <div class="setup-choice"><span class="setup-choice-icon">${icon("link")}</span><div><strong>Remote</strong><span class="setup-badge pending">Owner approval</span><p>Use your local RAGO Agent from anywhere through<br><b class="setup-url">https://rago.siglet.app/mcp</b></p></div></div>
+          <div class="setup-choice"><span class="setup-choice-icon">${icon("link")}</span><div><strong>Remote</strong><a class="setup-badge pending" href="#/online">Register with Siglet</a><p>Use your local RAGO Agent from anywhere through<br><b class="setup-url">https://rago.siglet.app/mcp</b></p></div></div>
         </div>
         <p class="setup-note">Local mode never requires an account. Your files and indexes stay on this device.</p>
         <div class="setup-actions"><button type="button" class="button primary" data-do="setup-next">Continue with Local ${icon("arrow-right","small")}</button><button type="button" class="button secondary" data-do="setup-remote">Continue with Remote</button><a href="#/devices" class="button secondary">Back to Devices</a></div>
