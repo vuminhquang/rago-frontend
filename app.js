@@ -35,7 +35,7 @@
   let devicesExpanded=true,setupStep=1,setupMode="local";
   let localSession=null, heartbeatTimer=0, searchResults=null, searchQuery="",activeOperation=false, pendingGrant=null;
   let remoteDevices=null, remoteSignedOut=false, remoteBusy=false, remoteError="", remoteCredential=null;
-  let accountSignedIn=false,accountCheck=0,semanticSelection=null;
+  let accountSignedIn=false,accountCheck=0,semanticSelection=null,semanticTimer=0;
   let approvalDetails=null,approvalBusy=false,approvalError="",approvalDone="",approvalNeedsLogin=false,approvalEpoch=0;
   const onlineEndpoint="/api/online/device";
   const localEndpoint="http://127.0.0.1:47743";
@@ -401,7 +401,7 @@
       {id:"sample-disabled",name:"Home computer",kind:"Remote device",connected:true,sem:{status:"not_installed"}}
     ]:[
       ...(local?[{id:"local:"+local.id,name:local.name,kind:"Local device",connected:true,sem:localSession.semantic,local:true}]:[]),
-      ...(remoteDevices||[]).filter(d=>d.device_id!==local?.id).map(d=>({id:"remote:"+d.device_id,name:d.device_name||"Unnamed device",kind:"Remote device",connected:d.connected}))
+      ...(remoteDevices||[]).filter(d=>d.device_id!==local?.id).map(d=>({id:"remote:"+d.device_id,name:d.device_name||"Unnamed device",kind:"Remote device",connected:d.connected,sem:d.connected?d.semantic:null,problem:d.semanticProblem}))
     ];
     const selected=rows.find(d=>d.id===semanticSelection)||(!semanticSelection&&preview?rows[1]:null);
     const detail=d=>{
@@ -410,13 +410,13 @@
       const percent=Math.floor(bytes*100/total),mb=n=>(n/1000000).toFixed(1);
       const active=!!sem?.active,progressPhase=sem?.progress?.phase;
       const terms='<a href="https://ai.google.dev/gemma/terms" target="_blank" rel="noopener noreferrer">Gemma Terms of Use</a> · <a href="https://ai.google.dev/gemma/prohibited_use_policy" target="_blank" rel="noopener noreferrer">Prohibited Use Policy</a>';
-      const action=(name,label,style="secondary")=>`<button type="button" class="button ${style}" data-do="${name}" data-id="${esc(d.id)}"${preview||activeOperation?" disabled":""}>${label}</button>`;
+      const action=(name,label,style="secondary")=>`<button type="button" class="button ${style}" data-do="${name}" data-id="${esc(d.id)}"${preview||(d.local?activeOperation:remoteBusy)||!d.connected?" disabled":""}>${label}</button>`;
       const downloading=active&&progressPhase==="downloading",indexing=active&&progressPhase==="indexing";
       const step=active?(indexing?1:0):phase==="ready"?2:phase==="needs_index"?1:-1;
       const stages=["Download","Index","Ready"].map((label,i)=>`<li class="${i<step||phase==="ready"?"done":i===step?"current":""}"><span>${i<step||phase==="ready"?icon("check","small"):i+1}</span>${label}</li>`).join("");
       return `<div class="semantic-detail">
         <div class="semantic-detail-heading"><span class="semantic-device-icon">${icon("layers")}</span><div><h3>Semantic Search</h3><p>Search by meaning using a model that runs on this device.</p></div></div>
-        ${!sem?`<p class="semantic-message">${d.local?"Update RAGO on this device to use Semantic Search.":"Open RAGO on this device and connect its Local Agent to manage Semantic Search. Remote search access does not grant model installation permissions."}</p>`:active?`<div role="status" class="semantic-progress">
+        ${!sem?`<p class="semantic-message">${d.local?"Update RAGO on this device to use Semantic Search.":!d.connected?"This device is offline. Start RAGO on it to manage Semantic Search.":esc(d.problem||"Checking Semantic Search status…")}</p>`:active?`<div role="status" class="semantic-progress">
           <div class="semantic-progress-copy"><strong>${downloading?"Downloading model ("+mb(total)+" MB)":indexing?"Indexing your folders":esc(labels[progressPhase]||labels[phase]||"Preparing model")}</strong>
           ${downloading?`<div class="semantic-progress-line"><progress max="${total}" value="${bytes}" aria-label="Model download progress"></progress><b>${percent}%</b></div><small>${mb(bytes)} of ${mb(total)} MB downloaded</small>`:indexing?`<div class="semantic-progress-line"><progress max="${Math.max(1,Number(sem.progress?.folders)||1)}" value="${Math.max(0,(Number(sem.progress?.folder)||1)-1)}" aria-label="Semantic indexing progress"></progress></div><small>Folder ${esc(sem.progress?.folder)} of ${esc(sem.progress?.folders)}</small>`:'<div class="semantic-progress-line"><progress aria-label="Preparing semantic search"></progress></div>'}</div>
           ${action("semantic-disable",downloading?"Cancel download":"Cancel")}</div>`:`<div class="semantic-summary">
@@ -430,9 +430,9 @@
       <div class="semantic-toolbar"><h2 id="semantic-device-heading">Your devices</h2>${preview?'<span class="status-pill pending">Design preview</span>':location.origin==="https://rago.siglet.app"&&!remoteSignedOut?`<button class="button secondary small" data-do="remote-refresh"${remoteBusy?" disabled":""}>${icon("refresh","small")} Refresh devices</button>`:""}</div>
       ${rows.length?`<div class="semantic-table-heading"><span>Device</span><span>Semantic Search</span><span></span></div>
         <div class="semantic-list">${rows.map(d=>{
-          const opened=selected?.id===d.id,phase=d.sem?.status||"unknown",label=d.sem?labels[phase]||"Unknown":"Status unavailable";
+          const opened=selected?.id===d.id,phase=d.sem?.status||"unknown",label=d.sem?labels[phase]||"Unknown":!d.connected?"Offline":d.problem?"Status unavailable":"Checking…";
           const style=phase==="ready"?"good":d.sem?.active?"pending":"offline";
-          return `<article class="semantic-device${opened?" is-open":""}"><button type="button" class="semantic-device-row" data-do="semantic-select" data-id="${esc(d.id)}" aria-expanded="${opened}"><span class="semantic-identity"><span class="semantic-device-icon">${icon("monitor")}</span><span><strong>${esc(d.name)}</strong><span class="semantic-device-meta">${esc(d.kind)} · ${d.connected?"Connected":"Offline"}</span></span></span><span class="semantic-state ${style}">${icon(phase==="ready"?"check":d.sem?.active?"activity":"info","small")}${esc(label)}</span><span class="semantic-manage">${opened?"Close":d.sem||d.local?"Manage":"View"} ${icon("chevron-down","small")}</span></button>${opened?detail(d):""}</article>`;
+          return `<article class="semantic-device${opened?" is-open":""}"><button type="button" class="semantic-device-row" data-do="semantic-select" data-id="${esc(d.id)}" aria-expanded="${opened}"><span class="semantic-identity"><span class="semantic-device-icon">${icon("monitor")}</span><span><strong>${esc(d.name)}</strong><span class="semantic-device-meta">${esc(d.kind)} · ${d.connected?"Connected":"Offline"}</span></span></span><span class="semantic-state ${style}">${icon(phase==="ready"?"check":d.sem?.active?"activity":"info","small")}${esc(label)}</span><span class="semantic-manage">${opened?"Close":"Manage"} ${icon("chevron-down","small")}</span></button>${opened?detail(d):""}</article>`;
         }).join("")}</div>`:`<div class="empty-state semantic-empty"><span class="semantic-device-icon">${icon("monitor")}</span><strong>${remoteBusy?"Checking your devices…":"No connected devices"}</strong><p>Connect your computer to manage Semantic Search.</p><button class="button primary" data-do="connect-local">Connect computer</button></div>`}
       ${!preview&&rows.length&&!local?'<div class="semantic-connect"><button class="button secondary" data-do="connect-local">Connect this computer</button></div>':""}
       ${!preview&&location.origin==="https://rago.siglet.app"&&remoteSignedOut?'<div class="semantic-connect"><a href="#/online">Sign in to view your remote devices</a></div>':""}
@@ -446,7 +446,7 @@
     help:["help","Help","RAGO setup and security.","Local-first knowledge","RAGO indexes on the device. Authorized AI hosts can receive bounded search evidence."],
     "not-found":["info","Page not found","The requested page does not exist.","This page is unavailable","Use Folders to manage sources and view indexing progress, or return to Overview."]
   };
-  const releaseVersion="0.5.0";
+  const releaseVersion="0.5.1";
   const npmCommand="npx --yes @human-agent/rago";
   const localLaunchCommand=()=>npmCommand;
   const remoteLaunchCommand=()=>npmCommand+" --remote";
@@ -501,7 +501,7 @@
       <section class="panel setup-panel">
         <h2>Approve this device</h2>
         <p>Only approve a device if you just started RAGO Remote on it.</p>
-        ${preview||location.origin!=="https://rago.siglet.app"||!params?'<p role="alert">Open the verification link printed by your RAGO Agent.</p>':approvalDone?`<p role="status">${esc(approvalDone)}</p><a class="button primary" href="#/online">Remote Devices</a>`:approvalNeedsLogin?`<p>Sign in to review the device before approving it.</p><button class="button primary" data-do="approval-signin">Continue with Siglet</button>`:approvalDetails?`<div class="remote-device"><h2>${esc(approvalDetails.device_name)}</h2><p>${esc(approvalDetails.platform)}</p><p>Verification code: <code>${esc(params.user_code)}</code></p><p>Confirm that this code matches your Agent terminal.</p></div><p role="alert">${esc(approvalError)}</p><div class="setup-actions"><button class="button primary" data-do="approval-approve"${approvalBusy?" disabled":""}>Approve device</button><button class="button secondary" data-do="approval-deny"${approvalBusy?" disabled":""}>Deny</button></div>`:`<p role="status">${esc(approvalError||(approvalBusy?"Checking device authorization…":"Review unavailable."))}</p><button class="button secondary" data-do="approval-refresh"${approvalBusy?" disabled":""}>Try again</button>`}
+        ${preview||location.origin!=="https://rago.siglet.app"||!params?'<p role="alert">Open the verification link printed by your RAGO Agent.</p>':approvalDone?`<p role="status">${esc(approvalDone)}</p><a class="button primary" href="#/online">Remote Devices</a>`:approvalNeedsLogin?`<p>Sign in to review the device before approving it.</p><button class="button primary" data-do="approval-signin">Continue with Siglet</button>`:approvalDetails?`<div class="remote-device"><h2>${esc(approvalDetails.device_name)}</h2><p>${esc(approvalDetails.platform)}</p><p>Verification code: <code>${esc(params.user_code)}</code></p><p>Confirm that this code matches your Agent terminal.</p><p>Your RAGO account can manage Semantic Search on this device. Folder access remains under your local control.</p></div><p role="alert">${esc(approvalError)}</p><div class="setup-actions"><button class="button primary" data-do="approval-approve"${approvalBusy?" disabled":""}>Approve device</button><button class="button secondary" data-do="approval-deny"${approvalBusy?" disabled":""}>Deny</button></div>`:`<p role="status">${esc(approvalError||(approvalBusy?"Checking device authorization…":"Review unavailable."))}</p><button class="button secondary" data-do="approval-refresh"${approvalBusy?" disabled":""}>Try again</button>`}
       </section>
     </main>`;
   }
@@ -642,14 +642,56 @@
     return response.status===204?null:response.json();
   }
 
-  async function remoteWork(task) {
+  async function semanticRemoteRequest(id,command){
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+    try{
+      const response=await fetch(onlineEndpoint+"/"+encodeURIComponent(id)+"/semantic",{
+        method:command?"POST":"GET",credentials:"same-origin",cache:"no-store",
+        headers:command?{"Content-Type":"application/json"}:undefined,
+        body:command?JSON.stringify(command):undefined,signal:ctrl.signal
+      });
+      if(response.status===401){
+        ++accountCheck;showAccountState(false);remoteSignedOut=true;remoteDevices=null;remoteCredential=null;
+      }
+      if(!response.ok)throw new Error({
+        401:"Sign in with Siglet to continue.",403:"Device authorization changed.",404:"Device is no longer available.",
+        409:command?"Device could not complete this action. Refresh before retrying.":"Update RAGO on this device to manage Semantic Search.",
+        429:"Device busy. Refresh status shortly.",503:"Device unavailable. Refresh status before retrying."
+      }[response.status]||"Semantic Search status unavailable.");
+      const data=await response.json();
+      if(!data.semantic||typeof data.semantic.status!=="string")throw new Error("Invalid device status.");
+      return data;
+    }finally{clearTimeout(timer);}
+  }
+  function semanticRemoteAction(id,enable){
+    if(preview||route()!=="semantic-search"||remoteBusy||remoteSignedOut||semanticSelection!==id)return;
+    const device=remoteDevices?.find(d=>"remote:"+d.device_id===id&&d.connected&&d.semantic&&d.device_id!==localSession?.device?.id);
+    if(!device)return;
+    if(enable&&(!window.confirm("Enable Semantic Search on "+device.device_name+"? This accepts the Gemma terms and may download the model on that device.")))return;
+    if(enable&&device.semantic.active)return;
+    const command=enable?{action:"enable",accept_gemma_terms:true}:{action:"disable"};
+    remoteWork(async()=>{try{await semanticRemoteRequest(device.device_id,command);}catch(error){toast(error.message);}});
+  }
+
+  async function remoteWork(task,quiet=false) {
     if(remoteBusy||preview||location.origin!=="https://rago.siglet.app"||(task&&remoteDevices===null))return;
     remoteBusy=true;
     remoteError="";
     if(["online","semantic-search"].includes(route()))render();
     try {
       if(task)await task();
-      remoteDevices=(await onlineRequest()).devices;
+      const devices=(await onlineRequest()).devices;
+      remoteSignedOut=false;
+      if(route()==="semantic-search"){
+        for(let i=0;i<devices.length;i+=4){
+          await Promise.all(devices.slice(i,i+4).filter(d=>d.connected&&d.device_id!==localSession?.device?.id).map(async d=>{
+            try {d.semantic=(await semanticRemoteRequest(d.device_id)).semantic;}
+            catch(error){d.semanticProblem=error.message;}
+          }));
+          if(remoteSignedOut)throw new Error("Sign in with Siglet to continue.");
+        }
+      }
+      remoteDevices=devices;
       remoteSignedOut=false;
       ++accountCheck;
       showAccountState(true);
@@ -1045,6 +1087,7 @@
     if(doIt==="toggle-devices-group"){devicesExpanded=!devicesExpanded;render();return;}
     if(doIt==="semantic-select"){semanticSelection=(semanticSelection??(preview?"sample-download":null))===el.dataset.id?"closed":el.dataset.id;render();return;}
     if(doIt==="semantic-enable"){
+      if(el.dataset.id?.startsWith("remote:")){semanticRemoteAction(el.dataset.id,true);return;}
       if(!localSession?.semantic||preview||el.dataset.id!=="local:"+localSession.device.id)return;
       if(window.confirm("Download and enable local EmbeddingGemma? By continuing you accept the linked Gemma Terms of Use and Prohibited Use Policy.")){
         localWork(()=>nativeRequest("/v1/semantic/enable",{accept_gemma_terms:true},10000),()=>"Semantic preparation started.");
@@ -1052,6 +1095,7 @@
       return;
     }
     if(doIt==="semantic-disable"){
+      if(el.dataset.id?.startsWith("remote:")){semanticRemoteAction(el.dataset.id,false);return;}
       if(!localSession?.semantic||preview||el.dataset.id!=="local:"+localSession.device.id)return;
       localWork(()=>nativeRequest("/v1/semantic/disable",{},10000),()=>"Semantic search disabled. Lexical search remains available.");
       return;
@@ -1131,9 +1175,15 @@
     if(["folders","activity","connections"].includes(doIt)){location.hash=href(doIt);return;}
   });
   function openRoute(){
+    clearInterval(semanticTimer);semanticTimer=0;
     if(route()==="add-device"){setupMode=new URLSearchParams(location.hash.split("?")[1]||"").get("mode")==="remote"?"remote":"local";setupStep=setupMode==="remote"?2:1;}
     if(route()==="online")remoteWork();
-    else if(route()==="semantic-search"){remoteCredential=null;remoteWork();}
+    else if(route()==="semantic-search"){
+      remoteCredential=null;remoteWork();
+      if(!preview&&location.origin==="https://rago.siglet.app")semanticTimer=setInterval(()=>{
+        if(route()==="semantic-search"&&!overlay&&!popup&&!remoteSignedOut)remoteWork(undefined,true);
+      },5000);
+    }
     else if(route()==="approve-device"){remoteCredential=null;approvalWork();}
     else{remoteCredential=null;refreshAccount();}
   }
