@@ -8,6 +8,7 @@
   const esc = v => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const nf = n => new Intl.NumberFormat("en-US").format(n);
   const routes = {overview:"Overview",devices:"Devices",online:"Remote Devices","approve-device":"Approve Device",folders:"Folders","add-device":"Add your Device",search:"Local Search",connections:"MCP Connections",activity:"Activity","semantic-search":"Semantic Search",help:"Help"};
+  const notificationsEnabled = false;
   const navMain = [["overview","home"],["connections","link"],["semantic-search","layers"]];
   const navDevices = [["devices","monitor"],["folders","folder"],["add-device","plus"]];
   const href = name => "#/" + name;
@@ -80,7 +81,7 @@
       <div class="top-actions">
         ${preview?'<span class="preview-indicator" title="Illustrative data, no backend connection">DESIGN PREVIEW</span>':localSession?'<span class="preview-indicator" title="Authenticated connection to this computer">LOCAL SESSION</span>':""}
         <button class="round-icon" data-do="help-pop" title="Help" aria-label="Help">${icon("help")}</button>
-        <button class="round-icon" data-do="notifications-pop" title="Notifications" aria-label="Notifications">${icon("bell")}<i class="notif-dot"></i></button>
+        ${notificationsEnabled?`<button class="round-icon" data-do="notifications-pop" title="Notifications" aria-label="Notifications">${icon("bell")}</button>`:""}
         <span class="account-divider"></span>
         <button class="account-button" data-do="account-pop" aria-label="Account menu" aria-haspopup="menu">
           <span class="avatar">${avatar}</span>
@@ -93,8 +94,8 @@
   }
   function renderPopup() {
     if(popup==="help") return `<div class="popover" role="dialog" aria-label="Help">
-      <h3>Help &amp; guidance</h3><p>RAGO uses a local Agent for indexing and separate authorization for AI hosts. This static preview does not connect to the Agent.</p><a href="#/help">View help</a></div>`;
-    if(popup==="notifications") return `<div class="popover" role="dialog" aria-label="Notifications">
+      <h3>Help &amp; guidance</h3><p>RAGO uses a local Agent for indexing and separate authorization for AI hosts. Connect your computer to manage folders and search, or use Remote Devices to manage remote access.</p><a href="#/help">View help</a></div>`;
+    if(notificationsEnabled&&popup==="notifications") return `<div class="popover" role="dialog" aria-label="Notifications">
       <h3>Notifications</h3><p>${preview?"Activity shown in this preview is illustrative.":"No live notifications. Backend integration is not configured."}</p><a href="#/activity">View activity</a></div>`;
     if(popup==="account") return `<div class="popover" role="menu" aria-label="Account options">
       <h3>${accountSignedIn?"My Account":"RAGO Workspace"}</h3><p>${accountSignedIn?"Signed in through Siglet. Local mode remains independent of your account.":"Local mode needs no account. Use Remote Devices to manage your optional Siglet connection."}</p>
@@ -440,9 +441,9 @@
       <footer class="semantic-footer">${icon("shield","small")}<span>Files and search queries stay on each device during local processing.</span></footer></section></main>`;
   }
   const other = {
-    connections:["link","MCP Connections","Manage ChatGPT and Claude authorizations.","No live connections","Host grants must be approved independently. This preview has none."],
+    connections:["link","MCP Connections","Manage ChatGPT and Claude authorizations.","Manage MCP access","Connect this computer to configure Local MCP, or manage host access for your remote devices."],
     search:["search","Local Search","Search only approved local folders.","Connect Local Agent","Local search requires a paired on-device Rust Agent."],
-    activity:["activity","Activity","Device and host activity.","No verified activity","This CDN-only page is not connected to an audit service."],
+    activity:["activity","Activity","Device and host activity.","No verified activity","Activity history is not available yet."],
     help:["help","Help","RAGO setup and security.","Local-first knowledge","RAGO indexes on the device. Authorized AI hosts can receive bounded search evidence."],
     "not-found":["info","Page not found","The requested page does not exist.","This page is unavailable","Use Folders to manage sources and view indexing progress, or return to Overview."]
   };
@@ -775,7 +776,7 @@
             <li><strong>Authorize its folders</strong><span>Each folder belongs to one device. Browser paths alone grant no access.</span></li>
             <li><strong>Index on that device</strong><span>Progress belongs to the folder and appears while a job runs.</span></li>
           </ol>
-          <div class="devices-guide-note">${icon("info","small")} ${realDevice?"Local-only RAGO: choose approved folders on this device, index and search without relay.":"This static portal cannot pair devices or inspect local files."}</div>
+          <div class="devices-guide-note">${icon("info","small")} ${realDevice?"Local-only RAGO: choose approved folders on this device, index and search without relay.":"Connect the RAGO Agent to choose folders and manage indexing on this computer."}</div>
         </aside>
       </div>
     </main>`;
@@ -788,10 +789,9 @@
       </div>
       <section class="panel placeholder-card">
         <h2>${empty}</h2><p>${description}</p>
-        <div class="notice">${icon("info","small")} Static frontend only — no backend, account session or local Agent has been connected.</div>
+        ${preview?`<div class="notice">${icon("info","small")} Sample data for design preview.</div>`:""}
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;">
-          <a class="button primary" href="#/folders">${icon("folder","small")} Folders</a>
-          <a class="button secondary" href="#/overview">${icon("home","small")} Overview</a>
+          ${page==="connections"&&!preview?`<button class="button primary" data-do="connect-local">Connect computer</button><a class="button secondary" href="#/online">Remote Devices</a>`:`<a class="button primary" href="#/folders">${icon("folder","small")} Folders</a><a class="button secondary" href="#/overview">${icon("home","small")} Overview</a>`}
         </div>
       </section>
     </main>`;
@@ -1149,6 +1149,7 @@
       navigator.clipboard?.writeText(value).then(()=>toast("Antigravity config copied.")).catch(()=>toast("Select and copy the config manually."));return;}
     if(doIt==="drawer"){drawer=!drawer;render();return;}
     if(doIt==="close-drawer"){drawer=false;render();return;}
+    if(doIt==="notifications-pop"&&!notificationsEnabled)return;
     if(doIt.endsWith("-pop")){const v=doIt.slice(0,-4);popup=popup===v?null:v;render();if(popup==="account")refreshAccount();return;}
     if(doIt==="row-menu"){rowMenu=rowMenu===Number(el.dataset.index)?-1:Number(el.dataset.index);render();return;}
     if(doIt==="save-draft"){
