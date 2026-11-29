@@ -9,6 +9,7 @@
   const nf = n => new Intl.NumberFormat("en-US").format(n);
   const routes = {overview:"Overview",devices:"Devices",online:"Remote Devices","approve-device":"Approve Device",folders:"Folders","add-device":"Add your Device",search:"Local Search",connections:"MCP Connections",activity:"Activity","semantic-search":"Semantic Search",help:"Help"};
   const notificationsEnabled = false;
+  const mcpMonitoringNotice = "MCP connection monitoring will be available in a future release.";
   const navMain = [["overview","home"],["connections","link"],["semantic-search","layers"]];
   const navDevices = [["devices","monitor"],["folders","folder"],["add-device","plus"]];
   const href = name => "#/" + name;
@@ -206,12 +207,12 @@
         <div class="panel mcp-panel">
           ${panelHeading("link","MCP Connections","connections","Configure")}<div class="panel-rule"></div>
           <div class="mcp-list">
-            ${["ChatGPT","Claude"].map(host=>`<div class="mcp-item">
+            ${preview?["ChatGPT","Claude"].map(host=>`<div class="mcp-item">
               <span class="mcp-brand ${host==="ChatGPT"?"chatgpt":"claude"}" aria-hidden="true"><img src="./assets/${host==="ChatGPT"?"mcp-chatgpt.webp":"mcp-claude.webp"}" width="39" height="39" alt=""></span>
               <strong>${host}</strong><span class="status-pill ${preview?"good":"offline"}">
                 ${icon(preview?"check":"hourglass","small")}${preview?"Connected":"Not connected"}</span>
               <button class="more-button" data-do="connections" aria-label="${host} connection details">${icon("ellipsis")}</button>
-            </div>`).join("")}
+            </div>`).join(""):`<div class="empty-state" style="padding:21px 12px;">${icon("link")}<strong>Connection monitoring</strong><p>${mcpMonitoringNotice}</p></div>`}
           </div>
         </div>
       </section>
@@ -390,6 +391,7 @@
         <pre id="mcp-config" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid #dddaf0;border-radius:10px;background:#f7f6fd;">${esc(conf)}</pre>
         <button class="button secondary" data-do="mcp-copy">${icon("copy","small")} Copy MCP config</button>
         <p style="font-size:12px;margin-top:12px;">Antigravity launches the same native Rust MCP process. Host requests cannot create folder permissions. Disabling MCP prevents subsequent MCP tool calls.</p>
+        <div class="notice">${icon("info","small")} ${mcpMonitoringNotice}</div>
       </section>
     </main>`;
   }
@@ -789,6 +791,7 @@
       </div>
       <section class="panel placeholder-card">
         <h2>${empty}</h2><p>${description}</p>
+        ${page==="connections"?`<div class="notice">${icon("info","small")} ${mcpMonitoringNotice}</div>`:""}
         ${preview?`<div class="notice">${icon("info","small")} Sample data for design preview.</div>`:""}
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;">
           ${page==="connections"&&!preview?`<button class="button primary" data-do="connect-local">Connect computer</button><a class="button secondary" href="#/online">Remote Devices</a>`:`<a class="button primary" href="#/folders">${icon("folder","small")} Folders</a><a class="button secondary" href="#/overview">${icon("home","small")} Overview</a>`}
