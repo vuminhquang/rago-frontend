@@ -63,7 +63,7 @@
         </span>
         <span class="brand-name"><strong>RAGO</strong><span>Knows Best</span></span>
       </div>
-      <nav class="nav" aria-label="RAGO navigation">${items.join("")}</nav>
+      <nav class="nav" aria-label="RAGO navigation">${items.join("")}<div class="help-nav-divider"></div>${navLink(["help","help"])}</nav>
       <div class="sidebar-bottom">
         <div class="agent-card ${preview||localSession?"is-sample":""}">
           <i class="agent-dot" aria-hidden="true"></i>
@@ -75,7 +75,7 @@
     </aside>`;
   }
   function topbar(page) {
-    const crumb=["online","add-device","approve-device"].includes(page)?`<h1 class="top-title">${routes[page]}</h1>`:`<div class="top-title">${routes[page]??"Page not found"}</div>`;
+    const crumb=page==="help"?`<div class="top-title">Help Center</div>`:["online","add-device","approve-device"].includes(page)?`<h1 class="top-title">${routes[page]}</h1>`:`<div class="top-title">${routes[page]??"Page not found"}</div>`;
     const avatar=icon("user");
     return `<header class="topbar">
       <div class="topbar-left"><button class="mobile-trigger" data-do="drawer" aria-label="Toggle navigation">${icon("menu")}</button>${crumb}</div>
@@ -95,7 +95,7 @@
   }
   function renderPopup() {
     if(popup==="help") return `<div class="popover" role="dialog" aria-label="Help">
-      <h3>Help &amp; guidance</h3><p>RAGO uses a local Agent for indexing and separate authorization for AI hosts. Connect your computer to manage folders and search, or use Remote Devices to manage remote access.</p><a href="#/help">View help</a></div>`;
+      <h3>Need a hand?</h3><p>Learn how to set up RAGO, connect your AI and fix common problems.</p><a href="#/help">Open Help Center</a></div>`;
     if(notificationsEnabled&&popup==="notifications") return `<div class="popover" role="dialog" aria-label="Notifications">
       <h3>Notifications</h3><p>${preview?"Activity shown in this preview is illustrative.":"No live notifications. Backend integration is not configured."}</p><a href="#/activity">View activity</a></div>`;
     if(popup==="account") return `<div class="popover" role="menu" aria-label="Account options">
@@ -783,6 +783,89 @@
       </div>
     </main>`;
   }
+  const helpCommands={local:"npx --yes @human-agent/rago@latest",remote:"npx --yes @human-agent/rago@latest --remote",stdio:"npx --yes @human-agent/rago@latest --mcp-stdio"};
+  const helpGuides=[
+    {id:"setup",icon:"play",title:"Getting started",summary:"Set up RAGO in four steps.",steps:[
+      ["Connect your computer","Install Node.js 20 or later from nodejs.org. Open Terminal on Mac or Linux, or PowerShell on Windows. Run the command below and keep the window open.","local"],
+      ["Choose your folders","Type setup in the RAGO terminal. Choose only folders you want RAGO to search. You can also connect the web portal using the code shown in the terminal."],
+      ["Index your files","Follow the setup instructions to build an index. An index helps RAGO find information without opening every file each time."],
+      ["Connect your AI","Enable Local MCP in setup and add RAGO to a compatible AI app. If the AI runs elsewhere, follow the Remote guide."]],links:[["Open device setup","#/add-device"],["Install Node.js","https://nodejs.org/en/download"]]},
+    {id:"local-remote",icon:"monitor",title:"Local vs. Remote",summary:"Choose the right way to connect.",steps:[
+      ["Local: use RAGO on your own computer","Choose Local when your AI app can run RAGO on the same computer. No account is required. After installation, local search can work offline.","local"],
+      ["Remote: use RAGO from elsewhere","Run RAGO on the computer with your files. Sign in with Siglet if asked, check the device and code, and approve it. Keep RAGO running.","remote"],
+      ["Give your AI access","Remote device approval does not give an AI access to files. First choose the folder on the computer, then grant the AI access in Remote Devices."]],links:[["Set up Local","#/add-device"],["Set up Remote","#/add-device?mode=remote"]]},
+    {id:"folders",icon:"folder",title:"Devices & Folders",summary:"Choose computers and files to search.",steps:[
+      ["Connect the web portal","Start RAGO, open Devices, choose Connect computer and enter the connection code from the terminal. This is optional if you use RAGO only through an AI app."],
+      ["Choose a folder","Use Folders to select a folder on the connected computer. Confirm access on that computer. Alternatively, type setup in the RAGO terminal."],
+      ["Build or update the index","Start indexing the approved folder. Wait until it is indexed. Reindex when your files change."],
+      ["Remove access","Revoke the folder permission on the device when you no longer want RAGO to search it. Removing a permission does not delete your original files."]],links:[["Open Devices","#/devices"],["Open Folders","#/folders"]]},
+    {id:"ai",icon:"link",title:"Connect your AI",summary:"Let a compatible AI app search your files.",steps:[
+      ["Choose a compatible AI app","Look for custom MCP servers in the app's settings. MCP is the way your AI asks RAGO to search. Support varies by app and account."],
+      ["Connect locally","Enable Local MCP in RAGO setup. For apps that launch a local MCP server, use the command below. If your app supports local HTTP, use the address and access token shown by RAGO.","stdio"],
+      ["Connect remotely","Open Remote Devices, select your approved device, and grant the AI access to one approved folder. Configure the AI app with https://rago.siglet.app/mcp and the access token shown once. Keep the token private."],
+      ["Ask a question","Ask your AI to search your approved folder. Provide the exact device name and full folder path when your AI asks. Connection monitoring is planned for a future release."]],links:[["Local MCP settings","#/connections"],["Remote Devices","#/online"]]},
+    {id:"semantic",icon:"layers",title:"Semantic Search",summary:"Find information by meaning, not just words.",steps:[
+      ["Why use it?","Find related information even when the words you search for differ from the words in your files. Normal keyword search works without it."],
+      ["Choose a device","Open Semantic Search and select the computer you want to enable. The device must be connected; remote control requires a compatible RAGO Agent."],
+      ["Download and enable","Accept the model terms and choose Download & Enable. The first download is about 218.7 MB. Keep the device online until the download finishes."],
+      ["Wait for Ready","RAGO prepares the search index on that device. You can cancel or disable the feature. Your original files stay on the device."]],links:[["Open Semantic Search","#/semantic-search"]]},
+    {id:"troubleshooting",icon:"refresh",title:"Troubleshooting",summary:"Fix connection and search problems.",steps:[
+      ["Command not found","Install Node.js 20 or later, close and reopen the terminal, then run the RAGO command again.","local"],
+      ["Computer not connected","Check that RAGO is running. For web portal pairing, use a fresh connection code from the terminal. Do not share the code."],
+      ["Remote device offline","Make sure the computer is awake, has internet access and is running RAGO in Remote mode. Check Remote Devices."],
+      ["AI cannot find my files","Check that the folder is approved and indexed, and MCP access is enabled or granted to that AI. Check the selected device and exact folder path."],
+      ["Model download failed","Check the device's internet connection and available disk space. Open Semantic Search to retry. Keyword search remains available."]],links:[["Device setup","#/add-device"],["Remote Devices","#/online"],["Semantic Search","#/semantic-search"]]},
+    {id:"privacy",icon:"shield",title:"Privacy & Security",summary:"Understand what stays on your computer.",steps:[
+      ["Your files stay on your device","RAGO builds and stores its index on your computer. It does not upload your whole folder or index to a RAGO cloud service."],
+      ["You choose which folders to share","Only approved folders can be searched. Connecting a device or signing in does not grant an AI access to your files."],
+      ["Your AI receives search results","When you use an AI app, RAGO can return relevant passages and file information to that app. With Remote, results travel through the relay. Your AI provider may process them under its own privacy rules."],
+      ["Stay in control","Revoke folder permissions on the device, disable Local MCP, or revoke remote host access. Keep connection codes and access tokens private."]],links:[["Manage Folders","#/folders"],["Manage Remote access","#/online"]]}
+  ];
+  const helpFaq=[
+    ["Do I need a Siglet account?","No for Local. Sign in with Siglet to approve and manage Remote devices."],
+    ["Where are my files stored?","Files and indexes stay on the computer that owns them. Your AI receives relevant search results when you grant access."],
+    ["Why is my computer offline?","Check that the computer is awake and RAGO is running. Remote mode also needs internet access."],
+    ["What is indexing?","RAGO prepares a searchable list of information from the folders you choose, so searches are faster."],
+    ["Do I need Semantic Search?","No. Keyword search works without it. Semantic Search is optional and helps find related meanings."],
+    ["Can I stop an AI from accessing my files?","Yes. Disable Local MCP, revoke remote host access, or revoke the folder permission on the device."]
+  ];
+  const helpArt={
+    terminal:"Open a terminal and start RAGO.",
+    pair:"Copy the connection code from the terminal into RAGO.",
+    folder:"Choose a folder on your computer.",
+    index:"RAGO prepares documents for searching.",
+    ai:"Connect a compatible AI app to RAGO.",
+    download:"Download the optional search model on your device."
+  };
+  const helpStepArt={setup:["terminal","folder","index","ai"],"local-remote":["terminal","ai"],folders:["pair","folder","index"],ai:["ai","terminal","ai"],semantic:[null,null,"download","index"],troubleshooting:["terminal","pair",null,null,"download"]};
+  const helpIllustration=(id,decorative=false)=>id?`<img class="help-illustration" src="./assets/help-${id}.webp" alt="${decorative?"":esc(helpArt[id])}" width="520" height="380" loading="lazy">`:"";
+  const helpHref=id=>"#/help?topic="+id;
+  function helpPage(){
+    const params=new URLSearchParams(location.hash.split("?")[1]||"");
+    const selected=helpGuides.find(g=>g.id===params.get("topic"));
+    const query=(params.get("q")||"").slice(0,120).trim();
+    const search=`<form id="help-search-form" class="help-search" role="search"><label class="help-search-icon" for="help-query">${icon("search")}</label><input id="help-query" type="search" name="q" value="${esc(query)}" maxlength="120" placeholder="Search guides and answers..." aria-label="Search guides and answers"><button class="button primary" type="submit">Search</button>${query?'<a href="#/help" class="help-clear">Clear</a>':""}</form>`;
+    const topicCard=g=>`<a class="help-topic" href="${helpHref(g.id)}"><span class="help-topic-icon">${icon(g.icon)}</span><span><strong>${esc(g.title)}</strong><small>${esc(g.summary)}</small></span>${icon("chevron-right","small")}</a>`;
+    const faqCard=([q,a])=>`<details class="help-faq-item"><summary>${esc(q)}${icon("chevron-down","small")}</summary><p>${esc(a)}</p></details>`;
+    const command=id=>`<div class="help-command"><code>${esc(helpCommands[id])}</code><button type="button" class="button secondary small" data-do="help-copy" data-id="${id}">Copy command</button></div>`;
+    const guide=g=>`<section class="panel help-article"><a class="help-back" href="#/help">← All guides</a><div class="help-article-title"><span class="help-topic-icon">${icon(g.icon)}</span><div><h1>${esc(g.title)}</h1><p>${esc(g.summary)}</p></div></div><ol class="help-guide-steps">${g.steps.map(([title,body,cmd],i)=>`<li><span class="help-number">${i+1}</span><div><h2>${esc(title)}</h2><p>${esc(body)}</p>${cmd?command(cmd):""}</div>${helpIllustration(helpStepArt[g.id]?.[i])}</li>`).join("")}</ol><div class="help-guide-actions">${g.links.map(([label,url],i)=>`<a class="button ${i?"secondary":"primary"}" href="${esc(url)}"${url.startsWith("https:")?' target="_blank" rel="noopener noreferrer"':""}>${esc(label)} ${icon("arrow-right","small")}</a>`).join("")}</div></section>`;
+    if(selected)return `<main id="main-content" class="page-content help-content">${guide(selected)}</main>`;
+    if(query){
+      const words=query.toLowerCase().split(/\s+/);
+      const matches=value=>words.every(word=>value.toLowerCase().includes(word));
+      const guides=helpGuides.filter(g=>matches([g.title,g.summary,...g.steps.flat()].join(" ")));
+      const faqs=helpFaq.filter(f=>matches(f.join(" ")));
+      return `<main id="main-content" class="page-content help-content"><div class="help-intro"><h1>Search Help</h1>${search}</div><section class="panel help-results"><h2>Results for “${esc(query)}”</h2>${guides.length||faqs.length?`<div class="help-topic-grid">${guides.map(topicCard).join("")}</div><div class="help-faq-list">${faqs.map(faqCard).join("")}</div>`:'<p>No guides found. Try a different word, such as “connect”, “folder” or “remote”.</p>'}<a class="help-back" href="#/help">Browse all guides</a></section></main>`;
+    }
+    const steps=[["monitor","Connect your computer","Start RAGO on the computer with your files."],["folder","Choose your folders","Choose which folders RAGO may search."],["layers","Index your files","Prepare your files for searching."],["link","Connect your AI","Use RAGO with a compatible AI app."]];
+    return `<main id="main-content" class="page-content help-content">
+      <div class="help-intro"><h1>How can we help?</h1><p>Everything you need to get started with RAGO.</p>${search}</div>
+      <section class="panel help-start"><div class="help-start-copy"><span class="help-eyebrow">Getting started</span><h2>Set up RAGO in 4 steps</h2><p>Connect your computer, choose your files and start searching with your AI.</p><a class="button primary" href="${helpHref("setup")}">Start setup guide ${icon("arrow-right","small")}</a></div><div class="help-step-grid">${steps.map(([ic,title,desc],i)=>`<a class="help-step-card" href="${helpHref(["setup","folders","folders","ai"][i])}"><span class="help-number">${i+1}</span><span class="help-step-art">${helpIllustration(["terminal","folder","index","ai"][i],true)}</span><strong>${title}</strong><small>${desc}</small></a>`).join("")}</div></section>
+      <section class="panel help-modes"><div class="help-modes-copy"><h2>Local vs. Remote</h2><p>Choose how your AI connects to RAGO.</p><a href="${helpHref("local-remote")}">Learn the difference ${icon("arrow-right","small")}</a></div><a class="help-mode local" href="${helpHref("local-remote")}"><span class="help-mode-art">${icon("monitor")}<span>AI</span>${icon("link","small")}<img src="./assets/rago-stack-logo.webp" alt=""></span><div><span class="help-mode-label">Local</span><strong>On the same computer</strong><p>No account needed. Your AI app runs RAGO locally.</p></div></a><a class="help-mode remote" href="${helpHref("local-remote")}"><span class="help-mode-art">${icon("monitor")}<span>AI</span>${icon("arrow-right","small")}${icon("monitor")}</span><div><span class="help-mode-label">Remote</span><strong>From anywhere</strong><p>Connect to a computer you approve with Siglet.</p></div></a></section>
+      <div class="help-bottom"><section><h2>Explore by topic</h2><div class="help-topic-grid">${helpGuides.filter(g=>g.id!=="setup").map(topicCard).join("")}</div></section><section><h2>Common questions</h2><div class="help-faq-list">${helpFaq.map(faqCard).join("")}</div></section></div>
+    </main>`;
+  }
+
   function placeholder(page) {
     const [ic,title,subtitle,empty,description]=other[page]||other.help;
     return `<main id="main-content" class="page-content placeholder-page">
@@ -865,7 +948,7 @@
     app.innerHTML=`<div class="app-shell${drawer?" drawer-open":""}">
       <div class="mobile-shade" data-do="close-drawer"></div>${sidebar(page)}
       <div class="main-shell">${topbar(page)}
-        ${page==="overview"?overview():page==="folders"?folders():page==="devices"?devices():page==="add-device"?addDevice():page==="online"?onlinePage():page==="approve-device"?approvalPage():page==="search"?searchPage():page==="semantic-search"?semanticPage():page==="connections"&&localSession&&!preview?mcpPage():placeholder(page)}
+        ${page==="overview"?overview():page==="folders"?folders():page==="devices"?devices():page==="add-device"?addDevice():page==="online"?onlinePage():page==="approve-device"?approvalPage():page==="search"?searchPage():page==="semantic-search"?semanticPage():page==="help"?helpPage():page==="connections"&&localSession&&!preview?mcpPage():placeholder(page)}
       </div>${modalHTML()}
     </div>`;
     if(page==="folders") {
@@ -903,7 +986,7 @@
       if(data.schema!==2||data.mode!=="local")throw new Error("Invalid Local Agent session.");
       if(localSession===session&&(JSON.stringify(data.folders)!==JSON.stringify(session.folders)||
          JSON.stringify(data.capabilities)!==JSON.stringify(session.capabilities)||JSON.stringify(data.semantic)!==JSON.stringify(session.semantic))){
-        localSession={...data,access_token:session.access_token};render();
+        localSession={...data,access_token:session.access_token};if(route()!=="help")render();
       }
     } catch {
       if(localSession===session){stopHeartbeat();localSession=null;searchResults=null;searchQuery="";render();toast("Local Agent disconnected or session expired.");}
@@ -1046,6 +1129,7 @@
 
   document.addEventListener("submit",e=>{
     const form=e.target;
+    if(form.id==="help-search-form"){e.preventDefault();const query=String(Object.fromEntries(new FormData(form)).q||"").trim().slice(0,120);location.hash=query?"#/help?q="+encodeURIComponent(query):"#/help";return;}
     if(form.matches?.("[data-remote-grant]")){
       e.preventDefault();
       const fields=Object.fromEntries(new FormData(form));
@@ -1152,6 +1236,13 @@
       navigator.clipboard?.writeText(value).then(()=>toast("Antigravity config copied.")).catch(()=>toast("Select and copy the config manually."));return;}
     if(doIt==="drawer"){drawer=!drawer;render();return;}
     if(doIt==="close-drawer"){drawer=false;render();return;}
+    if(doIt==="help-copy"){
+      const command=Object.hasOwn(helpCommands,el.dataset.id)?helpCommands[el.dataset.id]:null;
+      if(!command)return;
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(command).then(()=>toast("Command copied.")).catch(()=>toast("Select and copy the command manually."));
+      else toast("Select and copy the command manually.");
+      return;
+    }
     if(doIt==="notifications-pop"&&!notificationsEnabled)return;
     if(doIt.endsWith("-pop")){const v=doIt.slice(0,-4);popup=popup===v?null:v;render();if(popup==="account")refreshAccount();return;}
     if(doIt==="row-menu"){rowMenu=rowMenu===Number(el.dataset.index)?-1:Number(el.dataset.index);render();return;}
