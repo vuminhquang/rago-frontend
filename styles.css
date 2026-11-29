@@ -922,3 +922,66 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .remote-error{color:#a12742}
 .remote-error:empty{display:none}
 .remote-credential pre{margin:0;max-width:100%;white-space:pre-wrap}
+
+.semantic-content {min-width:0}
+.semantic-intro {margin:0 0 24px;color:#62617d;font-size:15px;line-height:1.6}
+.semantic-panel {padding:24px;min-width:0}
+.semantic-toolbar {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
+.semantic-toolbar h2 {margin:0;font-size:22px;letter-spacing:-.45px}
+.semantic-table-heading,.semantic-device-row {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(100px,.4fr);align-items:center;gap:16px}
+.semantic-table-heading {padding:12px 18px;background:#f0edf9;border-radius:10px 10px 0 0;font-size:13px;font-weight:700}
+.semantic-device {min-width:0;border:1px solid transparent;border-bottom-color:#e6e3f1;border-radius:0}
+.semantic-device.is-open {border-color:#9e86f5;border-radius:12px;background:#f5f2ff;margin:6px 0;padding:0 0 12px}
+.semantic-device-row {width:100%;min-height:78px;background:transparent;border:0;text-align:left;padding:14px 18px;color:inherit;font:inherit;cursor:pointer}
+.semantic-device-row:hover {background:#f7f5ff}
+.semantic-identity,.semantic-state,.semantic-manage {display:flex;align-items:center;gap:12px;min-width:0}
+.semantic-identity strong {display:block;overflow-wrap:anywhere;font-size:16px}
+.semantic-device-meta {display:block;font-size:12px;color:#77728c;margin-top:4px;overflow-wrap:anywhere}
+.semantic-device-icon {display:inline-flex;align-items:center;justify-content:center;width:43px;height:43px;flex:none;background:#eae3ff;border-radius:12px;color:#623de2}
+.semantic-device-icon .icon {width:23px;height:23px}
+.semantic-state {font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.semantic-state.good {color:#12813e}
+.semantic-state.pending {color:#6036d7}
+.semantic-state.offline {color:#77738c}
+.semantic-manage {justify-content:flex-end;font-size:13px;color:#512cc3;font-weight:650}
+.semantic-device.is-open .semantic-manage .icon {transform:rotate(180deg)}
+.semantic-detail {margin:0 14px;padding:20px 22px;background:rgba(255,255,255,.84);border-radius:12px}
+.semantic-detail-heading {display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.semantic-detail h3 {margin:0 0 4px;font-size:17px}
+.semantic-detail p {margin:6px 0;color:#605b76;font-size:14px;line-height:1.5}
+.semantic-progress {display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.semantic-progress-copy {flex:1;min-width:min(240px,100%)}
+.semantic-progress-copy strong {font-size:14px}
+.semantic-progress-line {display:flex;align-items:center;gap:14px;margin:10px 0 5px}
+.semantic-progress-line progress {flex:1;width:100%;height:12px;border:0;border-radius:999px;overflow:hidden;accent-color:#7045e8;background:#e3ddf5}
+.semantic-progress-line progress::-webkit-progress-bar {background:#e3ddf5;border-radius:999px}
+.semantic-progress-line progress::-webkit-progress-value {background:linear-gradient(90deg,#7d50fa,#6739df);border-radius:999px}
+.semantic-progress-copy small {color:#68637d;font-size:12px}
+.semantic-stages {display:flex;align-items:center;gap:14px;list-style:none;padding:0;margin:22px 0 0;flex-wrap:wrap}
+.semantic-stages li {display:flex;align-items:center;gap:7px;font-size:13px;color:#77738b;font-weight:600}
+.semantic-stages li+li:before {content:"";height:1px;width:36px;background:#ded8ed;margin-right:6px}
+.semantic-stages li span {display:grid;place-items:center;width:24px;height:24px;border:1px solid #c8c2dc;border-radius:50%;font-size:11px}
+.semantic-stages li.current {color:#6439dd}
+.semantic-stages li.current span {color:#6439dd;border-color:#6439dd}
+.semantic-stages li.done {color:#6439dd}
+.semantic-stages li.done span {background:#7046e8;color:white;border-color:#7046e8}
+.semantic-actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.semantic-terms a,.semantic-connect a {color:#5e36cf;text-decoration:underline}
+.semantic-connect {padding:14px 0;display:flex;gap:12px;align-items:center}
+.semantic-empty {padding:32px 12px;gap:12px;text-align:center}
+.semantic-footer {display:flex;align-items:center;gap:10px;padding:20px 0 0;margin-top:16px;border-top:1px solid #e6e3f1;color:#625e79;font-size:13px;line-height:1.5}
+.semantic-message {overflow-wrap:anywhere}
+@media(max-width:680px){
+ .semantic-panel{padding:14px}
+ .semantic-toolbar{align-items:flex-start;flex-wrap:wrap}
+ .semantic-table-heading{display:none}
+ .semantic-device-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 8px}
+ .semantic-identity{grid-column:1}
+ .semantic-state{grid-row:2;grid-column:1;padding-left:55px;font-size:12px}
+ .semantic-manage{grid-column:2;grid-row:1 / span 2}
+ .semantic-detail{margin:0 7px;padding:14px}
+ .semantic-device-icon{width:38px;height:38px}
+ .semantic-identity strong{font-size:14px}
+ .semantic-stages{gap:8px}
+ .semantic-stages li+li:before{width:12px;margin-right:2px}
+}
