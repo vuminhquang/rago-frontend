@@ -785,11 +785,13 @@
   }
   const helpCommands={local:"npx --yes @human-agent/rago@latest",remote:"npx --yes @human-agent/rago@latest --remote",stdio:"npx --yes @human-agent/rago@latest --mcp-stdio"};
   const helpGuides=[
-    {id:"setup",icon:"play",title:"Getting started",summary:"Set up RAGO in four steps.",steps:[
-      ["Connect your computer","Install Node.js 20 or later from nodejs.org. Open Terminal on Mac or Linux, or PowerShell on Windows. Run the command below and keep the window open.","local"],
-      ["Choose your folders","Type setup in the RAGO terminal. Choose only folders you want RAGO to search. You can also connect the web portal using the code shown in the terminal."],
-      ["Index your files","Follow the setup instructions to build an index. An index helps RAGO find information without opening every file each time."],
-      ["Connect your AI","Enable Local MCP in setup and add RAGO to a compatible AI app. If the AI runs elsewhere, follow the Remote guide."]],links:[["Open device setup","#/add-device"],["Install Node.js","https://nodejs.org/en/download"]]},
+    {id:"setup",icon:"play",title:"Getting started",summary:"Follow these steps. You can skip the optional ones.",steps:[
+      ["Start RAGO","Install Node.js 20 or later. Open PowerShell on Windows or Terminal on Mac or Linux. Run this command and keep the window open.","local"],
+      ["Connect the web portal (optional)","Open Devices, choose Connect computer and copy the connection code from your RAGO terminal. Paste it in the connection box and click Connect computer. Skip this if you only use RAGO through an AI app."],
+      ["Choose and index your folders","Open Folders or type setup in the RAGO terminal. Choose only the folders you want to search, confirm access on your computer, then index the files. Wait until indexing is complete."],
+      ["Approve your Remote device (optional)","For access from another computer, start RAGO in Remote mode instead. Open the verification link in its terminal, sign in with Siglet, check your device and matching code, then approve. Skip this for Local.","remote"],
+      ["Connect your AI","For Local, enable Local MCP in RAGO setup and add the server to your compatible AI app. For Remote, grant the AI access to an approved folder in Remote Devices. See Connect your AI for exact instructions."],
+      ["Enable Semantic Search (optional)","Open Semantic Search, choose a connected device and select Download & Enable after accepting the model terms. Wait for Ready. Keyword search works without this download."]],links:[["Open device setup","#/add-device"],["Connect your AI","#/help?topic=ai"],["Open Semantic Search","#/semantic-search"],["Install Node.js","https://nodejs.org/en/download"]]},
     {id:"local-remote",icon:"monitor",title:"Local vs. Remote",summary:"Choose the right way to connect.",steps:[
       ["Local: use RAGO on your own computer","Choose Local when your AI app can run RAGO on the same computer. No account is required. After installation, local search can work offline.","local"],
       ["Remote: use RAGO from elsewhere","Run RAGO on the computer with your files. Sign in with Siglet if asked, check the device and code, and approve it. Keep RAGO running.","remote"],
@@ -835,10 +837,16 @@
     folder:"Choose a folder on your computer.",
     index:"RAGO prepares documents for searching.",
     ai:"Connect a compatible AI app to RAGO.",
-    download:"Download the optional search model on your device."
+    download:"Download the optional search model on your device.",
+    "action-terminal":"Run the RAGO command in a terminal.",
+    "action-pair":"Copy the connection code into RAGO.",
+    "action-folder":"Choose the folder you want to search.",
+    "action-remote-approval":"Review your own device and matching code before approving Remote access.",
+    "action-ai":"Connect your AI app to RAGO.",
+    "action-download":"Enable the optional Semantic Search model and wait for completion."
   };
-  const helpStepArt={setup:["terminal","folder","index","ai"],"local-remote":["terminal","ai"],folders:["pair","folder","index"],ai:["ai","terminal","ai"],semantic:[null,null,"download","index"],troubleshooting:["terminal","pair",null,null,"download"]};
-  const helpIllustration=(id,decorative=false)=>id?`<img class="help-illustration" src="./assets/help-${id}.webp" alt="${decorative?"":esc(helpArt[id])}" width="520" height="380" loading="lazy">`:"";
+  const helpStepArt={setup:["action-terminal","action-pair","action-folder","action-remote-approval","action-ai","action-download"],"local-remote":["terminal","ai"],folders:["pair","folder","index"],ai:["ai","terminal","ai"],semantic:[null,null,"download","index"],troubleshooting:["terminal","pair",null,null,"download"]};
+  const helpIllustration=(id,decorative=false)=>id?`<img class="help-illustration" src="./assets/help-${id}.webp" alt="${decorative?"":esc(helpArt[id])}" width="${id.startsWith("action-")?800:520}" height="${id.startsWith("action-")?600:380}" loading="lazy">`:"";
   const helpHref=id=>"#/help?topic="+id;
   function helpPage(){
     const params=new URLSearchParams(location.hash.split("?")[1]||"");
@@ -848,7 +856,7 @@
     const topicCard=g=>`<a class="help-topic" href="${helpHref(g.id)}"><span class="help-topic-icon">${icon(g.icon)}</span><span><strong>${esc(g.title)}</strong><small>${esc(g.summary)}</small></span>${icon("chevron-right","small")}</a>`;
     const faqCard=([q,a])=>`<details class="help-faq-item"><summary>${esc(q)}${icon("chevron-down","small")}</summary><p>${esc(a)}</p></details>`;
     const command=id=>`<div class="help-command"><code>${esc(helpCommands[id])}</code><button type="button" class="button secondary small" data-do="help-copy" data-id="${id}">Copy command</button></div>`;
-    const guide=g=>`<section class="panel help-article"><a class="help-back" href="#/help">← All guides</a><div class="help-article-title"><span class="help-topic-icon">${icon(g.icon)}</span><div><h1>${esc(g.title)}</h1><p>${esc(g.summary)}</p></div></div><ol class="help-guide-steps">${g.steps.map(([title,body,cmd],i)=>`<li><span class="help-number">${i+1}</span><div><h2>${esc(title)}</h2><p>${esc(body)}</p>${cmd?command(cmd):""}</div>${helpIllustration(helpStepArt[g.id]?.[i])}</li>`).join("")}</ol><div class="help-guide-actions">${g.links.map(([label,url],i)=>`<a class="button ${i?"secondary":"primary"}" href="${esc(url)}"${url.startsWith("https:")?' target="_blank" rel="noopener noreferrer"':""}>${esc(label)} ${icon("arrow-right","small")}</a>`).join("")}</div></section>`;
+    const guide=g=>`<section class="panel help-article" data-topic="${g.id}"><a class="help-back" href="#/help">← All guides</a><div class="help-article-title"><span class="help-topic-icon">${icon(g.icon)}</span><div><h1>${esc(g.title)}</h1><p>${esc(g.summary)}</p></div></div>${g.id==="setup"?'<p class="help-illustration-note">Illustrations show the steps. Your actual screen may look different. Use the instructions beside each image.</p>':""}<ol class="help-guide-steps">${g.steps.map(([title,body,cmd],i)=>`<li><span class="help-number">${i+1}</span><div><h2>${esc(title)}</h2><p>${esc(body)}</p>${cmd?command(cmd):""}</div>${helpIllustration(helpStepArt[g.id]?.[i])}</li>`).join("")}</ol><div class="help-guide-actions">${g.links.map(([label,url],i)=>`<a class="button ${i?"secondary":"primary"}" href="${esc(url)}"${url.startsWith("https:")?' target="_blank" rel="noopener noreferrer"':""}>${esc(label)} ${icon("arrow-right","small")}</a>`).join("")}</div></section>`;
     if(selected)return `<main id="main-content" class="page-content help-content">${guide(selected)}</main>`;
     if(query){
       const words=query.toLowerCase().split(/\s+/);
@@ -860,7 +868,7 @@
     const steps=[["monitor","Connect your computer","Start RAGO on the computer with your files."],["folder","Choose your folders","Choose which folders RAGO may search."],["layers","Index your files","Prepare your files for searching."],["link","Connect your AI","Use RAGO with a compatible AI app."]];
     return `<main id="main-content" class="page-content help-content">
       <div class="help-intro"><h1>How can we help?</h1><p>Everything you need to get started with RAGO.</p>${search}</div>
-      <section class="panel help-start"><div class="help-start-copy"><span class="help-eyebrow">Getting started</span><h2>Set up RAGO in 4 steps</h2><p>Connect your computer, choose your files and start searching with your AI.</p><a class="button primary" href="${helpHref("setup")}">Start setup guide ${icon("arrow-right","small")}</a></div><div class="help-step-grid">${steps.map(([ic,title,desc],i)=>`<a class="help-step-card" href="${helpHref(["setup","folders","folders","ai"][i])}"><span class="help-number">${i+1}</span><span class="help-step-art">${helpIllustration(["terminal","folder","index","ai"][i],true)}</span><strong>${title}</strong><small>${desc}</small></a>`).join("")}</div></section>
+      <section class="panel help-start"><div class="help-start-copy"><span class="help-eyebrow">Getting started</span><h2>Set up RAGO</h2><p>Connect your computer, choose your files and start searching with your AI.</p><a class="button primary" href="${helpHref("setup")}">Start setup guide ${icon("arrow-right","small")}</a></div><div class="help-step-grid">${steps.map(([ic,title,desc],i)=>`<a class="help-step-card" href="${helpHref(["setup","folders","folders","ai"][i])}"><span class="help-number">${i+1}</span><span class="help-step-art">${helpIllustration(["terminal","folder","index","ai"][i],true)}</span><strong>${title}</strong><small>${desc}</small></a>`).join("")}</div></section>
       <section class="panel help-modes"><div class="help-modes-copy"><h2>Local vs. Remote</h2><p>Choose how your AI connects to RAGO.</p><a href="${helpHref("local-remote")}">Learn the difference ${icon("arrow-right","small")}</a></div><a class="help-mode local" href="${helpHref("local-remote")}"><span class="help-mode-art">${icon("monitor")}<span>AI</span>${icon("link","small")}<img src="./assets/rago-stack-logo.webp" alt=""></span><div><span class="help-mode-label">Local</span><strong>On the same computer</strong><p>No account needed. Your AI app runs RAGO locally.</p></div></a><a class="help-mode remote" href="${helpHref("local-remote")}"><span class="help-mode-art">${icon("monitor")}<span>AI</span>${icon("arrow-right","small")}${icon("monitor")}</span><div><span class="help-mode-label">Remote</span><strong>From anywhere</strong><p>Connect to a computer you approve with Siglet.</p></div></a></section>
       <div class="help-bottom"><section><h2>Explore by topic</h2><div class="help-topic-grid">${helpGuides.filter(g=>g.id!=="setup").map(topicCard).join("")}</div></section><section><h2>Common questions</h2><div class="help-faq-list">${helpFaq.map(faqCard).join("")}</div></section></div>
     </main>`;

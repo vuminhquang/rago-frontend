@@ -1073,3 +1073,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .help-illustration {display:block;width:100%;height:auto;border-radius:10px;object-fit:contain}
 .help-guide-steps li>.help-illustration {width:clamp(120px,24%,240px);align-self:flex-start;flex:none;margin-left:6px}
 @media(max-width:680px){.help-guide-steps li{flex-wrap:wrap}.help-guide-steps li>div{flex:1 1 calc(100% - 40px)}.help-guide-steps li>.help-illustration{margin:0 0 0 38px;width:min(230px,calc(100% - 38px))}}
+
+.help-article[data-topic="setup"] .help-guide-steps li {align-items:center;padding:22px 0}
+.help-article[data-topic="setup"] .help-guide-steps li>.help-number {align-self:flex-start}
+.help-article[data-topic="setup"] .help-guide-steps li>.help-illustration {width:min(42%,400px);margin-left:12px}
+.help-illustration-note {font-size:13px;margin:0 0 12px!important}
+@media(max-width:680px){.help-article[data-topic="setup"] .help-guide-steps li>.help-illustration{margin:0 0 0 38px;width:calc(100% - 38px);max-width:400px}}
