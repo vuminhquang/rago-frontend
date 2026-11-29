@@ -838,6 +838,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .setup-steps li.current span {background:#6544dc;color:#fff;}
 .setup-steps li.complete span {background:#e0f5e5;color:#0c7932;}
 .setup-panel {padding:24px;max-width:1200px;}
+.setup-steps + .setup-panel {max-width:none;}
 .setup-panel h2 {margin:0 0 15px;font-size:22px;letter-spacing:-.35px;}
 .setup-panel>p {line-height:1.55;color:#5b6280;}
 .setup-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
