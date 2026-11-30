@@ -1079,6 +1079,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .help-agent-intro p {font-size:15px;max-width:75ch}
 .help-agent-request {display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 16px;background:#fff;border:1px solid #e4dcfa;border-radius:12px}
 .help-agent-request p {color:var(--ink);font-size:15px;overflow-wrap:anywhere;user-select:text;max-width:80ch}
+.help-agent-request a {color:var(--violet);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .help-agent-request .button {flex:none}
 .help-agent-foot {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;font-size:13px}
 .help-agent-foot a {color:var(--violet);font-weight:650}
