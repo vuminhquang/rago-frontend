@@ -783,6 +783,8 @@
       </div>
     </main>`;
   }
+  const helpAgentUrl="https://rago.siglet.app/llms.txt";
+  const helpAgentPrompt="Read "+helpAgentUrl+" and help me set up RAGO. Ask for my approvals and verify that my AI can search.";
   const helpCommands={local:"npx --yes @human-agent/rago@latest",remote:"npx --yes @human-agent/rago@latest --remote",stdio:"npx --yes @human-agent/rago@latest --mcp-stdio"};
   const helpGuides=[
     {id:"setup",icon:"play",title:"Getting started",summary:"Follow these steps. You can skip the optional ones.",steps:[
@@ -856,21 +858,26 @@
     const topicCard=g=>`<a class="help-topic" href="${helpHref(g.id)}"><span class="help-topic-icon">${icon(g.icon)}</span><span><strong>${esc(g.title)}</strong><small>${esc(g.summary)}</small></span>${icon("chevron-right","small")}</a>`;
     const faqCard=([q,a])=>`<details class="help-faq-item"><summary>${esc(q)}${icon("chevron-down","small")}</summary><p>${esc(a)}</p></details>`;
     const command=id=>`<div class="help-command"><code>${esc(helpCommands[id])}</code><button type="button" class="button secondary small" data-do="help-copy" data-id="${id}">Copy command</button></div>`;
-    const guide=g=>`<section class="panel help-article" data-topic="${g.id}"><a class="help-back" href="#/help">← All guides</a><div class="help-article-title"><span class="help-topic-icon">${icon(g.icon)}</span><div><h1>${esc(g.title)}</h1><p>${esc(g.summary)}</p></div></div>${g.id==="setup"?'<p class="help-illustration-note">Illustrations show the steps. Your actual screen may look different. Use the instructions beside each image.</p>':""}<ol class="help-guide-steps">${g.steps.map(([title,body,cmd],i)=>`<li><span class="help-number">${i+1}</span><div><h2>${esc(title)}</h2><p>${esc(body)}</p>${cmd?command(cmd):""}</div>${helpIllustration(helpStepArt[g.id]?.[i])}</li>`).join("")}</ol><div class="help-guide-actions">${g.links.map(([label,url],i)=>`<a class="button ${i?"secondary":"primary"}" href="${esc(url)}"${url.startsWith("https:")?' target="_blank" rel="noopener noreferrer"':""}>${esc(label)} ${icon("arrow-right","small")}</a>`).join("")}</div></section>`;
+    const guide=g=>`<section class="panel help-article" data-topic="${g.id}"><a class="help-back" href="#/help?browse=1">← All guides</a><div class="help-article-title"><span class="help-topic-icon">${icon(g.icon)}</span><div><h1>${esc(g.title)}</h1><p>${esc(g.summary)}</p></div></div>${g.id==="setup"?'<p class="help-illustration-note">Illustrations show the steps. Your actual screen may look different. Use the instructions beside each image.</p>':""}<ol class="help-guide-steps">${g.steps.map(([title,body,cmd],i)=>`<li><span class="help-number">${i+1}</span><div><h2>${esc(title)}</h2><p>${esc(body)}</p>${cmd?command(cmd):""}</div>${helpIllustration(helpStepArt[g.id]?.[i])}</li>`).join("")}</ol><div class="help-guide-actions">${g.links.map(([label,url],i)=>`<a class="button ${i?"secondary":"primary"}" href="${esc(url)}"${url.startsWith("https:")?' target="_blank" rel="noopener noreferrer"':""}>${esc(label)} ${icon("arrow-right","small")}</a>`).join("")}</div></section>`;
     if(selected)return `<main id="main-content" class="page-content help-content">${guide(selected)}</main>`;
+    if(params.get("browse")==="1"&&!query)return `<main id="main-content" class="page-content help-content"><div class="help-intro"><h1>Guides &amp; answers</h1><p>Find instructions for any part of RAGO.</p>${search}<a class="help-back" href="#/help">← Help Center</a></div><div class="help-bottom"><section><h2>Explore by topic</h2><div class="help-topic-grid">${helpGuides.map(topicCard).join("")}</div></section><section><h2>Common questions</h2><div class="help-faq-list">${helpFaq.map(faqCard).join("")}</div></section></div></main>`;
     if(query){
       const words=query.toLowerCase().split(/\s+/);
       const matches=value=>words.every(word=>value.toLowerCase().includes(word));
       const guides=helpGuides.filter(g=>matches([g.title,g.summary,...g.steps.flat()].join(" ")));
       const faqs=helpFaq.filter(f=>matches(f.join(" ")));
-      return `<main id="main-content" class="page-content help-content"><div class="help-intro"><h1>Search Help</h1>${search}</div><section class="panel help-results"><h2>Results for “${esc(query)}”</h2>${guides.length||faqs.length?`<div class="help-topic-grid">${guides.map(topicCard).join("")}</div><div class="help-faq-list">${faqs.map(faqCard).join("")}</div>`:'<p>No guides found. Try a different word, such as “connect”, “folder” or “remote”.</p>'}<a class="help-back" href="#/help">Browse all guides</a></section></main>`;
+      return `<main id="main-content" class="page-content help-content"><div class="help-intro"><h1>Search Help</h1>${search}</div><section class="panel help-results"><h2>Results for “${esc(query)}”</h2>${guides.length||faqs.length?`<div class="help-topic-grid">${guides.map(topicCard).join("")}</div><div class="help-faq-list">${faqs.map(faqCard).join("")}</div>`:'<p>No guides found. Try a different word, such as “connect”, “folder” or “remote”.</p>'}<a class="help-back" href="#/help?browse=1">Browse all guides</a></section></main>`;
     }
     const steps=[["monitor","Connect your computer","Start RAGO on the computer with your files."],["folder","Choose your folders","Choose which folders RAGO may search."],["layers","Index your files","Prepare your files for searching."],["link","Connect your AI","Use RAGO with a compatible AI app."]];
     return `<main id="main-content" class="page-content help-content">
-      <div class="help-intro"><h1>How can we help?</h1><p>Everything you need to get started with RAGO.</p>${search}</div>
-      <section class="panel help-start"><div class="help-start-copy"><span class="help-eyebrow">Getting started</span><h2>Set up RAGO</h2><p>Connect your computer, choose your files and start searching with your AI.</p><a class="button primary" href="${helpHref("setup")}">Start setup guide ${icon("arrow-right","small")}</a></div><div class="help-step-grid">${steps.map(([ic,title,desc],i)=>`<a class="help-step-card" href="${helpHref(["setup","folders","folders","ai"][i])}"><span class="help-number">${i+1}</span><span class="help-step-art">${helpIllustration(["terminal","folder","index","ai"][i],true)}</span><strong>${title}</strong><small>${desc}</small></a>`).join("")}</div></section>
-      <section class="panel help-modes"><div class="help-modes-copy"><h2>Local vs. Remote</h2><p>Choose how your AI connects to RAGO.</p><a href="${helpHref("local-remote")}">Learn the difference ${icon("arrow-right","small")}</a></div><a class="help-mode local" href="${helpHref("local-remote")}"><span class="help-mode-art">${icon("monitor")}<span>AI</span>${icon("link","small")}<img src="./assets/rago-stack-logo.webp" alt=""></span><div><span class="help-mode-label">Local</span><strong>On the same computer</strong><p>No account needed. Your AI app runs RAGO locally.</p></div></a><a class="help-mode remote" href="${helpHref("local-remote")}"><span class="help-mode-art">${icon("monitor")}<span>AI</span>${icon("arrow-right","small")}${icon("monitor")}</span><div><span class="help-mode-label">Remote</span><strong>From anywhere</strong><p>Connect to a computer you approve with Siglet.</p></div></a></section>
-      <div class="help-bottom"><section><h2>Explore by topic</h2><div class="help-topic-grid">${helpGuides.filter(g=>g.id!=="setup").map(topicCard).join("")}</div></section><section><h2>Common questions</h2><div class="help-faq-list">${helpFaq.map(faqCard).join("")}</div></section></div>
+      <div class="help-intro"><h1>How can we help?</h1><p>Choose how you want to get started with RAGO.</p></div>
+      <section class="panel help-start" aria-labelledby="simple-start-title"><div class="help-start-copy"><span class="help-eyebrow">${icon("play","small")} Quick Start</span><h2 id="simple-start-title">Set up RAGO in 4 simple steps</h2><p>Connect your computer, choose your files and start searching with your AI.</p><a class="button primary" href="${helpHref("setup")}">Start setup guide ${icon("arrow-right","small")}</a></div><div class="help-step-grid">${steps.map(([ic,title,desc],i)=>`<a class="help-step-card" href="${helpHref(["setup","folders","folders","ai"][i])}"><span class="help-step-heading"><span class="help-number">${i+1}</span><strong>${title}</strong></span><span class="help-step-art">${helpIllustration(["terminal","folder","index","ai"][i],true)}</span><small>${desc}</small></a>`).join("")}</div></section>
+      <section class="panel help-agent" aria-labelledby="help-agent-title">
+        <div class="help-agent-intro"><span class="help-topic-icon">${icon("sparkles")}</span><div><h2 id="help-agent-title">Let your AI agent set up RAGO</h2><p>Copy this request into your AI assistant to get help installing RAGO and connecting MCP.</p></div></div>
+        <div class="help-agent-request"><p>${esc(helpAgentPrompt)}</p><button type="button" class="button primary" data-do="help-copy" data-id="agent">Copy setup request</button></div>
+        <div class="help-agent-foot"><p>You choose which folders to share and approve access.</p><a href="${helpAgentUrl}" target="_blank" rel="noopener noreferrer">View instructions (llms.txt) ${icon("arrow-right","small")}</a></div>
+      </section>
+      <div class="help-more"><a class="help-start-guides" href="#/help?browse=1">Browse all guides and answers ${icon("chevron-right","small")}</a></div>
     </main>`;
   }
 
@@ -1137,7 +1144,7 @@
 
   document.addEventListener("submit",e=>{
     const form=e.target;
-    if(form.id==="help-search-form"){e.preventDefault();const query=String(Object.fromEntries(new FormData(form)).q||"").trim().slice(0,120);location.hash=query?"#/help?q="+encodeURIComponent(query):"#/help";return;}
+    if(form.id==="help-search-form"){e.preventDefault();const query=String(Object.fromEntries(new FormData(form)).q||"").trim().slice(0,120);location.hash=query?"#/help?q="+encodeURIComponent(query):"#/help?browse=1";return;}
     if(form.matches?.("[data-remote-grant]")){
       e.preventDefault();
       const fields=Object.fromEntries(new FormData(form));
@@ -1245,10 +1252,11 @@
     if(doIt==="drawer"){drawer=!drawer;render();return;}
     if(doIt==="close-drawer"){drawer=false;render();return;}
     if(doIt==="help-copy"){
-      const command=Object.hasOwn(helpCommands,el.dataset.id)?helpCommands[el.dataset.id]:null;
+      const isAgent=el.dataset.id==="agent";
+      const command=isAgent?helpAgentPrompt:Object.hasOwn(helpCommands,el.dataset.id)?helpCommands[el.dataset.id]:null;
       if(!command)return;
-      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(command).then(()=>toast("Command copied.")).catch(()=>toast("Select and copy the command manually."));
-      else toast("Select and copy the command manually.");
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(command).then(()=>toast(isAgent?"Setup request copied.":"Command copied.")).catch(()=>toast("Select and copy the text manually."));
+      else toast("Select and copy the text manually.");
       return;
     }
     if(doIt==="notifications-pop"&&!notificationsEnabled)return;

@@ -1,0 +1,104 @@
+# RAGO Knows Best
+
+> RAGO lets compatible AI applications search user-approved folders on a computer. Files and indexes remain on that computer. Local mode requires no account; Remote mode connects an approved computer through Siglet.
+
+## Start here
+
+- Help Center: https://rago.siglet.app/#/help
+- Step-by-step setup: https://rago.siglet.app/#/help?topic=setup
+- Connect an AI application: https://rago.siglet.app/#/help?topic=ai
+- Local versus Remote: https://rago.siglet.app/#/help?topic=local-remote
+- Troubleshooting: https://rago.siglet.app/#/help?topic=troubleshooting
+
+## Setup for an AI assistant
+
+1. Identify the computer containing the files and the AI application's supported MCP transport. Local mode is appropriate when the AI can launch a process or connect to localhost on that computer. Use Remote mode when the AI needs to reach that computer from elsewhere and supports authenticated HTTP MCP.
+2. Check the prerequisites on the computer containing the files: Node.js 20 or later, npm, and a supported platform (Windows x64; macOS x64 or arm64; Linux x64 or arm64). A desktop display is required for selecting folders. See https://nodejs.org/en/download if Node.js is missing.
+3. Verify the published native package and installation with these terminal commands:
+
+    node --version
+    npm --version
+    npx --yes @human-agent/rago@latest --check-bundle
+
+4. Follow the Local or Remote instructions below. Run the Agent on the computer containing the files, not on an unrelated cloud execution machine. If you cannot run commands on that computer, present the commands to the user.
+5. Configure the actual AI application's MCP client using its supported configuration format. Check initialize and tools/list before searching. A compatible client is required; RAGO does not automatically install an MCP connector into every AI service.
+
+## Local setup
+
+Start RAGO in an interactive terminal and keep it running:
+
+    npx --yes @human-agent/rago@latest
+
+Type setup in the RAGO terminal. The native menu provides:
+- A: open the operating system folder picker. The user selects a folder to authorize and RAGO indexes it.
+- R: reindex a previously approved folder; enter its displayed number.
+- E: toggle Local MCP. Read the current state before choosing E. Enabling or disabling requires the displayed confirmation.
+- X: revoke a previously approved folder.
+- S: optionally enable or rebuild Semantic Search; review the model terms and confirm.
+- C: cancel or disable Semantic Search.
+- Q: finish setup and return to the running Agent.
+
+Folder access is granted through the native picker, not by passing a path to MCP or an HTTP request. The user chooses the folder and confirms requested permissions on the device.
+
+### Local MCP over HTTP
+
+Use http://127.0.0.1:47743/mcp with the Authorization header:
+    Authorization: Bearer <local MCP bearer printed by RAGO>
+
+The local bearer is regenerated when the Agent restarts. It is not the browser pairing code. The HTTP endpoint accepts JSON-RPC POST requests.
+
+### Local MCP over stdio
+
+For AI clients that launch their own MCP process, use this server configuration in the client's supported format:
+
+    {"command":"npx","args":["--yes","@human-agent/rago@latest","--mcp-stdio"]}
+
+On Windows, some clients need a command wrapper for npx.cmd; follow that client's documented configuration. Local MCP must be enabled and folders approved first. No browser pairing, account or Remote enrollment is required.
+
+### Optional browser management
+
+Open https://rago.siglet.app/#/devices, choose Connect computer and enter the pairing code printed by the running Local Agent. The portal can manage folders and Semantic Search on the paired device. Pairing is not required for Local MCP.
+
+## Remote setup
+
+Start RAGO on the computer containing the files:
+
+    npx --yes @human-agent/rago@latest --remote
+
+Follow the verification link printed by the Agent. The user signs in with Siglet if required, checks that the device and verification code match the terminal, and approves the device. Device approval does not grant an AI access to files.
+
+Use the same native setup menu to choose and index folders and enable Local MCP. Then open https://rago.siglet.app/#/online and grant host access to the intended device and approved folder. Copy the issued host token when displayed and configure the compatible remote MCP client:
+
+    URL: https://rago.siglet.app/mcp
+    Authorization: Bearer <issued host token>
+
+Use the complete issued token, including its device prefix. The host token is separate from the device credential and browser pairing code. Keep tokens private; configure them directly in the client's credential storage. Keep the Remote Agent running and connected to the internet.
+
+## Verify the MCP connection
+
+Use the client's MCP initialization and tool discovery. Both transports expose retrieval tools; discover the actual tool schemas rather than assuming a client supports every operation.
+
+- Local rago_list_folders (no arguments): lists approved folders and device names.
+- rago_search_bm25: keyword retrieval.
+- rago_search_fractal: FractalRAG retrieval.
+- rago_search_rg: text matching.
+- Local rago_reindex: reindex an approved folder.
+
+Remote MCP exposes only the three retrieval tools. Use the exact device name and absolute native folder path selected by the user for the Remote host grant. Search tools require device_name, path and query. The path selects a scope within an existing approved folder; it does not grant new access. For a first verification, ask the user for a search term appropriate to the approved folder and check that the tool returns results or a valid empty result.
+
+## Optional Semantic Search
+
+Keyword search works without a model. In https://rago.siglet.app/#/semantic-search select a connected device, review the Gemma terms and choose Download & Enable. The first download is about 218.7 MB. Model files and semantic indexes stay on the device. The user can cancel or disable the feature. Remote management requires an Agent that supports it (0.5.1 or later).
+
+- Model terms: https://ai.google.dev/gemma/terms
+- Prohibited use policy: https://ai.google.dev/gemma/prohibited_use_policy
+
+## Troubleshooting and privacy
+
+- Agent offline: start RAGO on the correct computer; Remote also requires an internet connection.
+- Folder unavailable: check the device name, exact native path, approved folder, index status and MCP permission.
+- Remote authorization error: check the device approval and current host grant; use its issued token, not the pairing code.
+- AI client cannot connect: check transport support and the configured endpoint. Browser pairing alone is not MCP client configuration.
+- No search results: try keyword search and check that the selected folder is indexed.
+- Files and indexes remain on the user's device. Authorized search results can be returned to the AI application and, in Remote mode, travel through the relay. The AI provider's privacy rules apply to received results.
+- Connection monitoring is planned for a future release. Verify the client through actual MCP responses instead of assuming a displayed connection status.
