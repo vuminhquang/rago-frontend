@@ -406,6 +406,7 @@
       ...(local?[{id:"local:"+local.id,name:local.name,kind:"Local device",connected:true,sem:localSession.semantic,local:true}]:[]),
       ...(remoteDevices||[]).filter(d=>d.device_id!==local?.id).map(d=>({id:"remote:"+d.device_id,name:d.device_name||"Unnamed device",kind:"Remote device",connected:d.connected,sem:d.connected?d.semantic:null,problem:d.semanticProblem}))
     ];
+    if(!semanticSelection&&!preview&&rows.length===1&&rows[0].connected)semanticSelection=rows[0].id;
     const selected=rows.find(d=>d.id===semanticSelection)||(!semanticSelection&&preview?rows[1]:null);
     const detail=d=>{
       const sem=d.sem,phase=sem?.status||"unknown",total=Number(sem?.bytes)||218727651;
@@ -435,7 +436,7 @@
         <div class="semantic-list">${rows.map(d=>{
           const opened=selected?.id===d.id,phase=d.sem?.status||"unknown",label=d.sem?labels[phase]||"Unknown":!d.connected?"Offline":d.problem?"Status unavailable":"Checking…";
           const style=phase==="ready"?"good":d.sem?.active?"pending":"offline";
-          return `<article class="semantic-device${opened?" is-open":""}"><button type="button" class="semantic-device-row" data-do="semantic-select" data-id="${esc(d.id)}" aria-expanded="${opened}"><span class="semantic-identity"><span class="semantic-device-icon">${icon("monitor")}</span><span><strong>${esc(d.name)}</strong><span class="semantic-device-meta">${esc(d.kind)} · ${d.connected?"Connected":"Offline"}</span></span></span><span class="semantic-state ${style}">${icon(phase==="ready"?"check":d.sem?.active?"activity":"info","small")}${esc(label)}</span><span class="semantic-manage">${opened?"Close":"Manage"} ${icon("chevron-down","small")}</span></button>${opened?detail(d):""}</article>`;
+          return `<article class="semantic-device${opened?" is-open":""}"><button type="button" class="semantic-device-row" data-do="semantic-select" data-id="${esc(d.id)}" aria-expanded="${opened}"><span class="semantic-identity"><span class="semantic-device-icon">${icon("monitor")}</span><span><strong>${esc(d.name)}</strong><span class="semantic-device-meta">${esc(d.kind)} · ${d.connected?"Connected":"Offline"}</span></span></span><span class="semantic-state ${style}">${icon(phase==="ready"?"check":d.sem?.active?"activity":"info","small")}${esc(label)}</span><span class="semantic-manage">${opened?"Close":d.connected&&d.sem&&!d.sem.active&&phase!=="ready"?phase==="not_installed"?"Download &amp; Enable":phase==="disabled"?"Enable":phase==="needs_index"?"Build index":"Retry":"Manage"} ${icon("chevron-down","small")}</span></button>${opened?detail(d):""}</article>`;
         }).join("")}</div>`:`<div class="empty-state semantic-empty"><span class="semantic-device-icon">${icon("monitor")}</span><strong>${remoteBusy?"Checking your devices…":"No connected devices"}</strong><p>Connect your computer to manage Semantic Search.</p><button class="button primary" data-do="connect-local">Connect computer</button></div>`}
       ${!preview&&rows.length&&!local?'<div class="semantic-connect"><button class="button secondary" data-do="connect-local">Connect this computer</button></div>':""}
       ${!preview&&location.origin==="https://rago.siglet.app"&&remoteSignedOut?'<div class="semantic-connect"><a href="#/online">Sign in to view your remote devices</a></div>':""}
@@ -449,7 +450,7 @@
     help:["help","Help","RAGO setup and security.","Local-first knowledge","RAGO indexes on the device. Authorized AI hosts can receive bounded search evidence."],
     "not-found":["info","Page not found","The requested page does not exist.","This page is unavailable","Use Folders to manage sources and view indexing progress, or return to Overview."]
   };
-  const releaseVersion="0.5.1";
+  const releaseVersion="0.5.2";
   const npmCommand="npx --yes @human-agent/rago";
   const localLaunchCommand=()=>npmCommand;
   const remoteLaunchCommand=()=>npmCommand+" --remote";
@@ -554,7 +555,7 @@
     const credential=remoteCredential;
     const credentialPanel=credential?`<section class="remote-credential" aria-label="New credential">
           <h2>Configure your MCP host</h2>
-          <p>Set this credential as the Bearer token for <code>https://rago.siglet.app/mcp</code> in your MCP host.</p>
+          <p>For OAuth connectors, enter <code>https://rago.siglet.app/mcp</code> and select this Host Grant when prompted. For static bearer clients, set this credential as the Bearer token.</p>
           <p>Copy this credential now. RAGO only shows it here once.</p>
           <div class="setup-actions"><button class="button primary" data-do="remote-copy">Copy credential</button><button class="button secondary" data-do="remote-dismiss">I’ve saved it</button></div>
         </section>`:"";
@@ -806,7 +807,7 @@
     {id:"ai",icon:"link",title:"Connect your AI",summary:"Let a compatible AI app search your files.",steps:[
       ["Choose a compatible AI app","Look for custom MCP servers in the app's settings. MCP is the way your AI asks RAGO to search. Support varies by app and account."],
       ["Connect locally","Enable Local MCP in RAGO setup. For apps that launch a local MCP server, use the command below. If your app supports local HTTP, use the address and access token shown by RAGO.","stdio"],
-      ["Connect remotely","Open Remote Devices, select your approved device, and grant the AI access to one approved folder. Configure the AI app with https://rago.siglet.app/mcp and the access token shown once. Keep the token private."],
+      ["Connect remotely","Open Remote Devices, select your approved device, and grant the AI access to one approved folder. Configure the AI app with https://rago.siglet.app/mcp. For OAuth, sign in with Siglet, choose the Host Grant and confirm. For a static bearer client, use the access token shown once. Keep the token private."],
       ["Ask a question","Ask your AI to search your approved folder. Provide the exact device name and full folder path when your AI asks. Connection monitoring is planned for a future release."]],links:[["Local MCP settings","#/connections"],["Remote Devices","#/online"]]},
     {id:"semantic",icon:"layers",title:"Semantic Search",summary:"Find information by meaning, not just words.",steps:[
       ["Why use it?","Find related information even when the words you search for differ from the words in your files. Normal keyword search works without it."],

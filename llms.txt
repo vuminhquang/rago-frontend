@@ -67,7 +67,7 @@ Start RAGO on the computer containing the files:
 
 Follow the verification link printed by the Agent. The user signs in with Siglet if required, checks that the device and verification code match the terminal, and approves the device. Device approval does not grant an AI access to files.
 
-Use the same native setup menu to choose and index folders and enable Local MCP. Then open https://rago.siglet.app/#/online and grant host access to the intended device and approved folder. Copy the issued host token when displayed and configure the compatible remote MCP client:
+Use the same native setup menu to choose and index folders and enable Local MCP. Then open https://rago.siglet.app/#/online and create a Host Grant for the intended device and approved folder. For OAuth-compatible custom MCP connectors, enter https://rago.siglet.app/mcp, follow OAuth discovery, sign in with Siglet, choose the existing Host Grant and confirm access. The connector receives OAuth credentials; no manual token paste is needed. For clients using a static bearer instead, copy the issued host token when displayed and configure:
 
     URL: https://rago.siglet.app/mcp
     Authorization: Bearer <issued host token>
@@ -79,16 +79,18 @@ Use the complete issued token, including its device prefix. The host token is se
 Use the client's MCP initialization and tool discovery. Both transports expose retrieval tools; discover the actual tool schemas rather than assuming a client supports every operation.
 
 - Local rago_list_folders (no arguments): lists approved folders and device names.
-- rago_search_bm25: keyword retrieval.
-- rago_search_fractal: FractalRAG retrieval.
-- rago_search_rg: text matching.
+- rago_search_bm25: ranked keyword retrieval for domain terms, names and identifiers.
+- rago_search_fractal: ranked candidate passages, semantic when enabled and lexical otherwise; useful for concepts and paraphrases.
+- rago_search_rg: exact text matching or optional regex, useful for verifying wording and following leads.
 - Local rago_reindex: reindex an approved folder.
 
-Remote MCP exposes only the three retrieval tools. Use the exact device name and absolute native folder path selected by the user for the Remote host grant. Search tools require device_name, path and query. The path selects a scope within an existing approved folder; it does not grant new access. For a first verification, ask the user for a search term appropriate to the approved folder and check that the tool returns results or a valid empty result.
+RAGO returns candidate evidence, not final answers or proof of absence. The host LLM may choose any available retrieval tool, reformulate queries, follow leads, cross-check and combine results across repeated calls until it has enough evidence for its task.
+
+Remote MCP exposes the three retrieval tools and rago_list_folders (no arguments), which returns only the device name and directory in the current host grant. Use that exact device name and absolute native path. Search tools require device_name, path and query. The path selects a scope within an existing approved folder; it does not grant new access. For a first verification, ask the user for a search term appropriate to the approved folder and check that the tool returns results or a valid empty result.
 
 ## Optional Semantic Search
 
-Keyword search works without a model. In https://rago.siglet.app/#/semantic-search select a connected device, review the Gemma terms and choose Download & Enable. The first download is about 218.7 MB. Model files and semantic indexes stay on the device. The user can cancel or disable the feature. Remote management requires an Agent that supports it (0.5.1 or later).
+Keyword search works without a model. In https://rago.siglet.app/#/semantic-search select a connected device, review the Gemma terms and choose Download & Enable. The first download is about 218.7 MB. Model files and semantic indexes stay on the device. After Semantic Search is enabled, reindexing a changed folder automatically refreshes its semantic index while keyword retrieval remains available. The user can cancel or disable the feature. Remote management requires an Agent that supports it (0.5.1 or later).
 
 - Model terms: https://ai.google.dev/gemma/terms
 - Prohibited use policy: https://ai.google.dev/gemma/prohibited_use_policy
