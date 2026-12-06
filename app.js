@@ -450,7 +450,7 @@
     help:["help","Help","RAGO setup and security.","Local-first knowledge","RAGO indexes on the device. Authorized AI hosts can receive bounded search evidence."],
     "not-found":["info","Page not found","The requested page does not exist.","This page is unavailable","Use Folders to manage sources and view indexing progress, or return to Overview."]
   };
-  const releaseVersion="0.5.2";
+  const releaseVersion="0.5.3";
   const npmCommand="npx --yes @human-agent/rago";
   const localLaunchCommand=()=>npmCommand;
   const remoteLaunchCommand=()=>npmCommand+" --remote";
